@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import SprintExplainer from "../components/experiments/sprint/SprintExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const current = EXPERIMENTS[2];
+const next = EXPERIMENTS[3];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  description={current.summary}
+  bg="#f1f3f5"
+  fg="#181b20"
+  themeColor="#f1f3f5"
+  colorScheme="light"
+>
+  <SprintExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

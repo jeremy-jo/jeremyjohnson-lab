@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import EphemeralExplainer from "../components/experiments/ephemeral/EphemeralExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const current = EXPERIMENTS[1];
+const next = EXPERIMENTS[2];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  description={current.summary}
+  bg="#070a10"
+  fg="#eef4ff"
+  themeColor="#070a10"
+  colorScheme="dark"
+>
+  <EphemeralExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>

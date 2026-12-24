@@ -1,0 +1,15 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabIndex from "../components/LabIndex";
+---
+
+<BaseLayout
+  title="Lab — Interactive Essay Experiments | Jeremy Johnson"
+  description="Experimental visual, shader, scrollytelling, and data-driven re-imaginings of Jeremy Johnson's Substack essays."
+  bg="#f6f3ed"
+  fg="#141413"
+  themeColor="#f6f3ed"
+  colorScheme="light"
+>
+  <LabIndex client:load />
+</BaseLayout>
