@@ -89,6 +89,10 @@ dialog::backdrop {
   will-change: transform;
 }
 
+.folio-card.is-scrubbing {
+  transition: none;
+}
+
 .folio-card:hover,
 .folio-card:focus-visible {
   box-shadow: 0 16px 34px rgba(20, 20, 19, 0.22);

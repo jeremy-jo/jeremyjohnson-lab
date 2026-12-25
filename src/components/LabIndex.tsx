@@ -59,6 +59,14 @@ function QuarterFolder({
   base,
 }: QuarterFolderProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [scrubPos, setScrubPos] = useState<number | null>(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const folderRef = useRef<HTMLDivElement | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const didDragRef = useRef(false);
+  const suppressClickRef = useRef(false);
+  const lastVibeIdxRef = useRef<number | null>(null);
+
   const liveCount = entries.filter((e) => e.status === "live").length;
   // Place live experiments first/prominent inside each folder fan
   const fanEntries = useMemo(() => {
@@ -67,13 +75,118 @@ function QuarterFolder({
     return [...live, ...rest].slice(0, 5);
   }, [entries]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setHoveredIdx(null);
+      setScrubPos(null);
+      setIsScrubbing(false);
+      pointerStartRef.current = null;
+      didDragRef.current = false;
+    }
+  }, [isOpen]);
+
+  const computeScrubPos = (clientX: number) => {
+    const el = folderRef.current;
+    if (!el || fanEntries.length <= 1) return 0;
+    const rect = el.getBoundingClientRect();
+    // Generous horizontal sweep zone matching the fanned arc
+    const pad = 26;
+    const left = rect.left - pad;
+    const right = rect.right + pad;
+    const ratio = Math.max(0, Math.min(1, (clientX - left) / (right - left)));
+    return ratio * (fanEntries.length - 1);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isOpen || e.pointerType !== "touch") return;
+    // Ignore drags starting down on the closed/front pocket toggle if user wants to close
+    pointerStartRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    didDragRef.current = false;
+    suppressClickRef.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isOpen || e.pointerType !== "touch") return;
+    const start = pointerStartRef.current;
+    if (!start || start.id !== e.pointerId) return;
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    // Wait for intentional horizontal thumb scrub so vertical page scrolling stays natural
+    if (!didDragRef.current) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        // User is scrolling the page vertically — yield cleanly
+        pointerStartRef.current = null;
+        return;
+      }
+      didDragRef.current = true;
+      suppressClickRef.current = true;
+      setIsScrubbing(true);
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore if unsupported
+      }
+    }
+
+    const pos = computeScrubPos(e.clientX);
+    const nearest = Math.round(pos);
+    setScrubPos(pos);
+    setHoveredIdx(nearest);
+
+    if (lastVibeIdxRef.current !== nearest) {
+      lastVibeIdxRef.current = nearest;
+      try {
+        navigator.vibrate?.(6);
+      } catch {
+        // no-op
+      }
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "touch") return;
+    const wasDragging = didDragRef.current;
+    pointerStartRef.current = null;
+    if (wasDragging) {
+      setIsScrubbing(false);
+      // Snap cleanly onto the nearest card and keep it enlarged so user can stop & tap it
+      const snapped = scrubPos !== null ? Math.round(scrubPos) : hoveredIdx;
+      setScrubPos(null);
+      setHoveredIdx(snapped);
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 80);
+    }
+    didDragRef.current = false;
+  };
+
+  const activeEntry = isOpen && hoveredIdx !== null ? fanEntries[hoveredIdx] : null;
+
   return (
     <div className="flex flex-col items-center">
       <div
+        ref={folderRef}
         className={`folio-folder ${isOpen ? "is-open" : ""}`}
+        style={isOpen ? { touchAction: "pan-y" } : undefined}
         role="group"
         aria-label={`${quarter} folder with ${entries.length} essays (${liveCount} live)`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
         onClick={(e) => {
+          if (suppressClickRef.current) {
+            e.preventDefault();
+            return;
+          }
           if ((e.target as HTMLElement).closest("a.folio-card")) return;
           onToggle();
         }}
@@ -84,39 +197,86 @@ function QuarterFolder({
         {fanEntries.map((entry, idx) => {
           const isLive = entry.status === "live";
           const pose = getFanPose(idx, fanEntries.length, isOpen, isLive);
-          const isHovered = isOpen && hoveredIdx === idx;
           const href = isLive ? `${base}/${entry.slug}` : entry.substackUrl;
-          const transform = isHovered
-            ? `translate3d(${pose.x}px, ${pose.y - 24}px, 0) rotate(${pose.rot * 0.45}deg) scale(1.09)`
-            : `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rot}deg) scale(${pose.scale})`;
+
+          // Continuous dock magnification while scrubbing with thumb, crisp pop when settled/hovered
+          const centerPos = scrubPos !== null ? scrubPos : hoveredIdx;
+          const isFocused = isOpen && hoveredIdx === idx;
+          let tx = pose.x;
+          let ty = pose.y;
+          let rot = pose.rot;
+          let scale = pose.scale;
+          let zIndex = isLive ? 10 - idx : 6 - idx;
+
+          if (isOpen && centerPos !== null) {
+            const diff = idx - centerPos;
+            const dist = Math.abs(diff);
+            const rawFocus = Math.max(0, 1 - dist / 1.55);
+            const eased = rawFocus * rawFocus * (3 - 2 * rawFocus);
+            // Magnify straight up under finger/cursor, gently swell & part neighbors
+            scale = pose.scale + (1.22 - pose.scale) * eased;
+            ty = pose.y - 38 * eased;
+            rot = pose.rot * (1 - eased * 0.78);
+            if (dist > 0.2 && dist < 2.2) {
+              const push = (1 - Math.min(1, dist / 2.2)) * (isScrubbing ? 18 : 11);
+              tx = pose.x + Math.sign(diff) * push;
+            }
+            zIndex = isFocused ? 50 : Math.max(zIndex, 34 - Math.round(dist * 7));
+          }
+
+          const transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg) scale(${scale})`;
 
           return (
             <a
               key={entry.slug}
               href={href}
+              draggable={false}
               target={isLive ? undefined : "_blank"}
               rel={isLive ? undefined : "noopener noreferrer"}
-              className={`folio-card group ${
-                isLive ? "ring-2 ring-white" : "ring-1 ring-black/10"
+              className={`folio-card group ${isScrubbing ? "is-scrubbing" : ""} ${
+                isFocused
+                  ? "ring-2 ring-[#141413]"
+                  : isLive
+                  ? "ring-2 ring-white"
+                  : "ring-1 ring-black/10"
               }`}
               style={{
                 transform,
-                zIndex: isHovered ? 40 : isLive ? 10 - idx : 6 - idx,
-                opacity: isLive ? 1 : isOpen ? 0.85 : 0.65,
+                zIndex,
+                opacity: isLive || isFocused ? 1 : isOpen ? 0.85 : 0.65,
+                WebkitTouchCallout: "none",
               }}
               aria-label={
                 isLive
                   ? `Open interactive experiment: ${entry.shortTitle}`
                   : `${entry.shortTitle} (Substack essay only)`
               }
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onMouseLeave={() => setHoveredIdx(null)}
+              onMouseEnter={() => {
+                if (!isScrubbing) setHoveredIdx(idx);
+              }}
+              onMouseLeave={() => {
+                if (!isScrubbing) setHoveredIdx(null);
+              }}
               onFocus={() => setHoveredIdx(idx)}
               onBlur={() => setHoveredIdx(null)}
               onClick={(e) => {
+                if (suppressClickRef.current) {
+                  e.preventDefault();
+                  return;
+                }
                 if (!isOpen) {
                   e.preventDefault();
                   onToggle();
+                  return;
+                }
+                // On touch screens, first tap selects/grows the card; second tap opens it
+                if (
+                  typeof window !== "undefined" &&
+                  window.matchMedia("(pointer: coarse)").matches &&
+                  hoveredIdx !== idx
+                ) {
+                  e.preventDefault();
+                  setHoveredIdx(idx);
                 }
               }}
             >
@@ -124,7 +284,8 @@ function QuarterFolder({
                 src={resolveCover(entry, base)}
                 alt=""
                 loading="eager"
-                className={`h-full w-full object-cover ${
+                draggable={false}
+                className={`h-full w-full object-cover select-none ${
                   isLive
                     ? "saturate-[1.06] contrast-[1.02]"
                     : "grayscale opacity-65 contrast-[0.9]"
@@ -140,10 +301,13 @@ function QuarterFolder({
                   Essay
                 </span>
               )}
-              {isOpen && isHovered && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2.5 pt-6 text-white">
-                  <p className="text-[11px] font-semibold leading-tight line-clamp-2">
+              {isOpen && isFocused && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/62 to-transparent p-2 pt-7 text-white">
+                  <p className="text-[10.5px] font-semibold leading-tight line-clamp-2">
                     {entry.shortTitle}
+                  </p>
+                  <p className="mt-0.5 text-[8.5px] font-medium text-[#34D399] sm:hidden">
+                    {isLive ? "Tap again to open →" : "Tap for essay ↗"}
                   </p>
                 </div>
               )}
@@ -154,6 +318,10 @@ function QuarterFolder({
         <button
           type="button"
           onClick={(e) => {
+            if (suppressClickRef.current) {
+              e.preventDefault();
+              return;
+            }
             e.stopPropagation();
             onToggle();
           }}
@@ -192,6 +360,15 @@ function QuarterFolder({
           )}
         </p>
       </button>
+
+      {/* Mobile thumb-scrub hint + active title readout */}
+      {isOpen && (
+        <p className="mt-2 min-h-[18px] text-center text-[11px] text-[#6E6E69] sm:hidden px-4">
+          {activeEntry
+            ? `Focused: ${activeEntry.shortTitle}`
+            : "Slide your thumb across cards · Tap to open"}
+        </p>
+      )}
     </div>
   );
 }
