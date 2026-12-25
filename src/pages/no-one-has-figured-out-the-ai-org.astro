@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import AiOrgExplainer from "../components/experiments/aiorg/AiOrgExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "no-one-has-figured-out-the-ai-org");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
+  bg="#0e100f"
+  fg="#fffce1"
+  themeColor="#0e100f"
+  colorScheme="dark"
+>
+  <AiOrgExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>

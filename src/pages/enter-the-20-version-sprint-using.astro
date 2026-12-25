@@ -4,16 +4,18 @@ import LabDock from "../components/LabDock.astro";
 import SprintExplainer from "../components/experiments/sprint/SprintExplainer";
 import { EXPERIMENTS } from "../data/experiments";
 
-const current = EXPERIMENTS[2];
-const next = EXPERIMENTS[3];
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "enter-the-20-version-sprint-using");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 ---
 
 <BaseLayout
-  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
   description={current.summary}
-  bg="#f1f3f5"
-  fg="#181b20"
-  themeColor="#f1f3f5"
+  fontsHref="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap"
+  bg="#ffffff"
+  fg="#000000"
+  themeColor="#ffffff"
   colorScheme="light"
 >
   <SprintExplainer client:load />

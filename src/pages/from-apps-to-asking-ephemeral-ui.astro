@@ -4,12 +4,13 @@ import LabDock from "../components/LabDock.astro";
 import EphemeralExplainer from "../components/experiments/ephemeral/EphemeralExplainer";
 import { EXPERIMENTS } from "../data/experiments";
 
-const current = EXPERIMENTS[1];
-const next = EXPERIMENTS[2];
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "from-apps-to-asking-ephemeral-ui");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 ---
 
 <BaseLayout
-  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
   description={current.summary}
   bg="#070a10"
   fg="#eef4ff"

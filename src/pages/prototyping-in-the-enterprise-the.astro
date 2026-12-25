@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import EnterpriseProtoExplainer from "../components/experiments/enterpriseproto/EnterpriseProtoExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "prototyping-in-the-enterprise-the");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;700&display=swap"
+  bg="#ffffff"
+  fg="#000000"
+  themeColor="#dceeff"
+  colorScheme="light"
+>
+  <EnterpriseProtoExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

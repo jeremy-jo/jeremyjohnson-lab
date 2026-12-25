@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import PrdExplainer from "../components/experiments/prd/PrdExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "to-prd-or-not-to-prd-with-ai-that");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+  bg="#f6f4ef"
+  fg="#151513"
+  themeColor="#f6f4ef"
+  colorScheme="light"
+>
+  <PrdExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

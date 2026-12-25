@@ -4,12 +4,13 @@ import LabDock from "../components/LabDock.astro";
 import SdlcExplainer from "../components/experiments/sdlc/SdlcExplainer";
 import { EXPERIMENTS } from "../data/experiments";
 
-const current = EXPERIMENTS[0];
-const next = EXPERIMENTS[1];
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "the-design-led-ai-sdlc");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 ---
 
 <BaseLayout
-  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
   description={current.summary}
   bg="#f8f7f3"
   fg="#111317"

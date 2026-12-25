@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import InterfacesExplainer from "../components/experiments/interfaces/InterfacesExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "ai-is-here-so-when-do-interfaces");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap"
+  bg="#012624"
+  fg="#edfffe"
+  themeColor="#011d1c"
+  colorScheme="dark"
+>
+  <InterfacesExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>

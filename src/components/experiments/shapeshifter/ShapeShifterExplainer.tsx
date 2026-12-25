@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
   CheckCircle2,
   FlaskConical,
   Info,
@@ -21,77 +24,85 @@ interface Capabilities {
   browserLabel: string;
 }
 
-const INTENT_MODES: Array<{
-  id: IntentMode;
-  label: string;
-  personaBroken: string;
-  why: string;
-  headline: string;
-  metric: string;
-  metricLabel: string;
-  accent: string;
-  cards: Array<{ label: string; value: string; note: string }>;
-}> = [
-  {
-    id: "efficiency",
+const INTENT_META: Record<
+  IntentMode,
+  { label: string; personaBroken: string; why: string; accent: string }
+> = {
+  efficiency: {
     label: "Diagnose Drop",
     personaBroken: "Not 'The Analyst'",
     why: "User asked for 'last quarter's performance' to isolate why cycle time spiked in week 9.",
-    headline: "Bottleneck isolated in Midwest handoff.",
-    metric: "+18.4%",
-    metricLabel: "Queue wait spike · Wk 9",
     accent: "#f59e0b",
-    cards: [
-      { label: "Root Cluster", value: "Batch Export", note: "42% of total delay" },
-      { label: "Impacted Teams", value: "3 hubs", note: "CHI, MKE, MSP" },
-      { label: "Suggested Action", value: "Split Queue", note: "Est. -4.2h avg" },
-    ],
   },
-  {
-    id: "exec",
+  exec: {
     label: "Exec Briefing",
     personaBroken: "Not 'The VP'",
-    why: "Same user 20 minutes later — preparing 3 headline takeaways for a board slide.",
-    headline: "Revenue beat plan while support margin held.",
-    metric: "104.2%",
-    metricLabel: "Q4 Target Attainment",
+    why: "Same human 20 minutes later — preparing 3 headline slides for the board meeting.",
     accent: "#a855f7",
-    cards: [
-      { label: "Narrative Lead", value: "+11% YoY", note: "Driven by renewals" },
-      { label: "Key Risk", value: "1 region", note: "Onboarding lag" },
-      { label: "Slide Ready", value: "3 bullets", note: "Zero spreadsheet dump" },
-    ],
   },
-  {
-    id: "compliance",
+  compliance: {
     label: "Audit Check",
     personaBroken: "Not 'The Auditor'",
-    why: "Same person verifying SOC2 evidence windows before releasing quarterly numbers.",
-    headline: "All 14 controls green; 1 signature pending.",
-    metric: "93%",
-    metricLabel: "Evidence Verified",
+    why: "Same human verifying SOC2 evidence windows before publishing quarterly numbers.",
     accent: "#14b8a6",
-    cards: [
-      { label: "Pending Sign-Off", value: "CTRL-09", note: "Due Friday 17:00" },
-      { label: "Auto-Passed", value: "13 / 14", note: "Zero manual CSVs" },
-      { label: "Provenance", value: "Logged", note: "Immutable trail" },
+  },
+  regions: {
+    label: "Compare Regions",
+    personaBroken: "Not 'The Operator'",
+    why: "Same human balancing seasonal capacity across four regional hubs.",
+    accent: "#ec4899",
+  },
+};
+
+const WATERFALL_STAGES = [
+  { name: "Intake & Validation", target: 2.0, actual: 2.2, detail: "Normal variance (+0.2h). Auto-cleared." },
+  { name: "Midwest Batch Export", target: 1.5, actual: 6.4, detail: "Midnight cron stalled twice — 42% of total Q4 delay across CHI, MKE, MSP." },
+  { name: "Carrier Confirmation", target: 2.5, actual: 3.1, detail: "Downstream ripple from batch export queue." },
+  { name: "Final Settlement", target: 1.0, actual: 1.1, detail: "On target once upstream clears." },
+];
+
+const EXEC_SLIDES = [
+  {
+    kicker: "Slide 01 / 03 · Headline",
+    title: "Revenue beat plan by 4.2% while support margin held flat.",
+    bullets: [
+      "Enterprise renewals drove 68% of upside (+11% YoY).",
+      "Gross support cost stayed at 14.1% despite 24% ticket growth.",
+      "Zero unplanned SLA credits issued in Q4.",
     ],
   },
   {
-    id: "regions",
-    label: "Compare Regions",
-    personaBroken: "Not 'The Operator'",
-    why: "Same human scanning regional balance before reassigning seasonal capacity.",
-    headline: "South leads velocity; West has spare headroom.",
-    metric: "4 pts",
-    metricLabel: "Rebalance opportunity",
-    accent: "#ec4899",
-    cards: [
-      { label: "South", value: "96%", note: "Near capacity" },
-      { label: "West", value: "74%", note: "Spare headroom" },
-      { label: "Northeast", value: "88%", note: "Steady pace" },
+    kicker: "Slide 02 / 03 · Key Risk",
+    title: "One regional onboarding lag accounts for most variance.",
+    bullets: [
+      "Midwest queue wait spiked +18.4% in week 9.",
+      "Two-step split queue fix already prototyped for Q1.",
+      "Estimated recovery: 4.2 hours saved per cycle.",
     ],
   },
+  {
+    kicker: "Slide 03 / 03 · Decision Requested",
+    title: "Approve shifting 2 seasonal analysts West → Midwest.",
+    bullets: [
+      "No new headcount required for Q1 stabilization.",
+      "Maintains West utilization safely below 82%.",
+      "Next review scheduled for Week 4 checkpoint.",
+    ],
+  },
+];
+
+const INITIAL_CONTROLS = [
+  { id: "CTRL-02", label: "Access logs immutable & retained 365 days", owner: "Infra", verified: true },
+  { id: "CTRL-05", label: "Production model prompt versions archived", owner: "AI Ops", verified: true },
+  { id: "CTRL-09", label: "Quarterly reviewer sign-off on exception queue", owner: "Security", verified: false },
+  { id: "CTRL-14", label: "Third-party vendor DPA renewals confirmed", owner: "Legal", verified: true },
+];
+
+const REGION_ROWS = [
+  { name: "South Hub", base: 96, shifts: [94, 98, 96] },
+  { name: "Northeast", base: 88, shifts: [84, 92, 88] },
+  { name: "Midwest", base: 91, shifts: [88, 95, 90] },
+  { name: "West Hub", base: 68, shifts: [64, 72, 68] },
 ];
 
 const GOV_MODES: Array<{
@@ -136,6 +147,10 @@ function detectBrowserName(): string {
 export default function ShapeShifterExplainer() {
   const [intent, setIntent] = useState<IntentMode>("efficiency");
   const [gov, setGov] = useState<GovMode>("mapping");
+  const [selectedStage, setSelectedStage] = useState(1);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [controls, setControls] = useState(INITIAL_CONTROLS);
+  const [rebalance, setRebalance] = useState(0);
   const [tilt, setTilt] = useState({ x: 0, y: 0, mx: 50, my: 50 });
   const [caps, setCaps] = useState<Capabilities | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -159,13 +174,11 @@ export default function ShapeShifterExplainer() {
     };
     setCaps(detected);
 
-    // Pop fun intro modal automatically if bleeding-edge HTML-in-Canvas isn't supported yet
     if (!htmlInCanvas && dialogRef.current && !dialogRef.current.open) {
       dialogRef.current.showModal();
     }
   }, []);
 
-  // Safari fallback for <dialog closedby="any"> light-dismiss
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
@@ -179,12 +192,8 @@ export default function ShapeShifterExplainer() {
         e.clientY > r.bottom
       );
     };
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = outside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
+    const onDown = (e: PointerEvent) => { pressedOutside = outside(e); };
+    const onUp = (e: PointerEvent) => { if (pressedOutside && outside(e)) dialog.close(); };
     dialog.addEventListener("pointerdown", onDown);
     dialog.addEventListener("pointerup", onUp);
     return () => {
@@ -193,8 +202,10 @@ export default function ShapeShifterExplainer() {
     };
   }, []);
 
-  const currentIntent = INTENT_MODES.find((m) => m.id === intent)!;
+  const meta = INTENT_META[intent];
   const currentGov = GOV_MODES.find((g) => g.id === gov)!;
+  const verifiedCount = controls.filter((c) => c.verified).length;
+  const pctVerified = Math.round((verifiedCount / controls.length) * 100);
 
   return (
     <div
@@ -202,11 +213,11 @@ export default function ShapeShifterExplainer() {
       style={{
         backgroundColor: "#0d0c10",
         fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
-        backgroundImage: `radial-gradient(60% 45% at ${tilt.mx}% ${tilt.my}%, ${currentIntent.accent}2e, transparent 60%), radial-gradient(50% 40% at 85% 15%, rgba(20,184,166,0.18), transparent 60%)`,
+        backgroundImage: `radial-gradient(60% 45% at ${tilt.mx}% ${tilt.my}%, ${meta.accent}28, transparent 60%), radial-gradient(50% 40% at 85% 15%, rgba(20,184,166,0.16), transparent 60%)`,
       }}
       onPointerMove={(e) => {
-        const x = (e.clientX / window.innerWidth - 0.5) * 10;
-        const y = (e.clientY / window.innerHeight - 0.5) * -10;
+        const x = (e.clientX / window.innerWidth - 0.5) * 8;
+        const y = (e.clientY / window.innerHeight - 0.5) * -8;
         const mx = Math.round((e.clientX / window.innerWidth) * 100);
         const my = Math.round((e.clientY / window.innerHeight) * 100);
         setTilt({ x, y, mx, my });
@@ -217,7 +228,7 @@ export default function ShapeShifterExplainer() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-8">
           <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em]">
             <span className="inline-flex h-2.5 w-2.5 rounded-full bg-fuchsia-400" />
-            <span>04 / Agentic UX · Experimental</span>
+            <span>Agentic UX · Shape-Shifter</span>
           </div>
           <button
             type="button"
@@ -225,116 +236,373 @@ export default function ShapeShifterExplainer() {
             className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-300/35 bg-fuchsia-500/12 px-3 py-1.5 font-mono text-[11px] text-fuchsia-100 hover:bg-fuchsia-500/20 cursor-pointer"
           >
             <Info className="h-3.5 w-3.5" />
-            <span>
-              {caps?.htmlInCanvas ? "HTML-in-Canvas Active" : "Browser Check"}
-            </span>
+            <span>{caps?.htmlInCanvas ? "HTML-in-Canvas Active" : "Browser Check"}</span>
           </button>
         </div>
       </header>
 
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-5 pb-14 pt-14 sm:px-8 sm:pt-20">
+      <section className="mx-auto max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pt-18">
         <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-fuchsia-200">
           <FlaskConical className="h-3.5 w-3.5" />
-          <span>May 5, 2026 · 4 min essay · Live Prism Mode</span>
+          <span>May 5, 2026 · 4 min essay · 4 Distinct UI Morphs</span>
         </p>
         <h1
           className="max-w-4xl text-5xl leading-[0.98] tracking-[-0.03em] sm:text-7xl"
           style={{ fontFamily: "'Fraunces', Georgia, serif" }}
         >
           The interface is a{" "}
-          <span className="italic" style={{ color: currentIntent.accent }}>
+          <span className="italic" style={{ color: meta.accent }}>
             shape-shifter.
           </span>
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">
-          We are leaving static destinations and rigid personas behind. Enter{" "}
-          <strong className="text-white">Agentic UX (AX)</strong> — where software assembles
-          its structure in real time around a single human’s immediate intent.
+          Same prompt — <strong className="text-white">“Show me last quarter’s performance.”</strong>{" "}
+          Watch the entire UI architecture rebuild itself into four genuinely different tools
+          instead of swapping text inside one static card.
         </p>
       </section>
 
-      {/* Live Shape-Shifting Demo: "Last quarter's performance" */}
+      {/* Live Shape-Shifting Demo — 4 RADICALLY DIFFERENT UI ARCHITECTURES */}
       <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-white/55">
-            Same Prompt · Four Different Outcomes → “Show me last quarter’s performance”
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {INTENT_MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setIntent(m.id)}
-                className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-all cursor-pointer ${
-                  intent === m.id
-                    ? "border-white text-[#0d0c10] font-semibold"
-                    : "border-white/15 bg-white/5 text-white/75 hover:border-white/35"
-                }`}
-                style={intent === m.id ? { backgroundColor: m.accent } : undefined}
-              >
-                {m.label}
-              </button>
-            ))}
+          <span
+            className="inline-block rounded-full px-3 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#0d0c10]"
+            style={{ backgroundColor: meta.accent }}
+          >
+            {meta.personaBroken}
+          </span>
+          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Choose user intent">
+            {(Object.keys(INTENT_META) as IntentMode[]).map((key) => {
+              const m = INTENT_META[key];
+              const active = intent === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setIntent(key)}
+                  className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-all cursor-pointer ${
+                    active
+                      ? "border-white text-[#0d0c10] font-semibold"
+                      : "border-white/15 bg-white/5 text-white/75 hover:border-white/35"
+                  }`}
+                  style={active ? { backgroundColor: m.accent } : undefined}
+                >
+                  {m.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Morphing Prism Card */}
         <div
-          className="rounded-3xl border border-white/20 bg-white/[0.06] p-6 sm:p-10 backdrop-blur-xl shadow-2xl transition-transform duration-300"
+          className="rounded-3xl border border-white/18 bg-white/[0.05] p-6 sm:p-9 backdrop-blur-xl shadow-2xl transition-transform duration-300"
           style={{
-            transform: `perspective(1200px) rotateX(${tilt.y * 0.25}deg) rotateY(${tilt.x * 0.25}deg)`,
+            transform: `perspective(1200px) rotateX(${tilt.y * 0.18}deg) rotateY(${tilt.x * 0.18}deg)`,
           }}
         >
+          <p className="mb-6 text-sm text-white/65 border-b border-white/10 pb-4">
+            <strong className="text-white">Intent Discovery:</strong> {meta.why}
+          </p>
+
           <AnimatePresence mode="wait">
-            <motion.div
-              key={currentIntent.id}
-              initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-              exit={{ opacity: 0, y: -14, filter: "blur(4px)" }}
-              transition={{ duration: 0.28 }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/12 pb-5">
-                <div>
-                  <span
-                    className="inline-block rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0d0c10]"
-                    style={{ backgroundColor: currentIntent.accent }}
-                  >
-                    {currentIntent.personaBroken}
-                  </span>
-                  <h2
-                    className="mt-3 text-3xl sm:text-5xl leading-tight"
-                    style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-                  >
-                    {currentIntent.headline}
+            {/* OUTCOME 1: Diagnostic Waterfall Timeline */}
+            {intent === "efficiency" && (
+              <motion.div
+                key="efficiency"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-6"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.02em]" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    Cycle-time bottleneck waterfall
                   </h2>
+                  <span className="font-mono text-sm text-amber-300">Target 7.0h · Actual 12.8h (+5.8h)</span>
                 </div>
-                <div className="text-left sm:text-right">
-                  <p className="font-mono text-4xl sm:text-5xl font-bold" style={{ color: currentIntent.accent }}>
-                    {currentIntent.metric}
-                  </p>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/55">
-                    {currentIntent.metricLabel}
-                  </p>
+
+                <div className="space-y-3">
+                  {WATERFALL_STAGES.map((st, idx) => {
+                    const over = st.actual > st.target * 1.4;
+                    const active = selectedStage === idx;
+                    return (
+                      <button
+                        key={st.name}
+                        type="button"
+                        onClick={() => setSelectedStage(idx)}
+                        className={`w-full rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                          active
+                            ? "border-amber-400/70 bg-amber-500/12"
+                            : "border-white/10 bg-black/25 hover:border-white/25"
+                        }`}
+                      >
+                        <div className="mb-2 flex items-center justify-between text-sm">
+                          <span className="font-medium text-white">{st.name}</span>
+                          <span className={`font-mono text-xs ${over ? "text-amber-300 font-semibold" : "text-white/60"}`}>
+                            {st.actual}h vs {st.target}h
+                          </span>
+                        </div>
+                        <div className="relative h-3.5 rounded-full bg-white/10 overflow-hidden">
+                          <div
+                            className="absolute left-0 top-0 bottom-0 rounded-full bg-white/25"
+                            style={{ width: `${(st.target / 7.5) * 100}%` }}
+                          />
+                          <div
+                            className="absolute left-0 top-0 bottom-0 rounded-full"
+                            style={{
+                              width: `${(st.actual / 7.5) * 100}%`,
+                              backgroundColor: over ? "#f59e0b" : "#94a3b8",
+                            }}
+                          />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
 
-              <p className="mt-5 max-w-2xl text-[15px] leading-relaxed text-white/75">
-                <strong className="text-white">Intent Discovery:</strong> {currentIntent.why}
-              </p>
+                <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm text-amber-100">
+                  <strong>Root cause inspector:</strong> {WATERFALL_STAGES[selectedStage].detail}
+                </div>
+              </motion.div>
+            )}
 
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
-                {currentIntent.cards.map((c) => (
-                  <div key={c.label} className="rounded-2xl border border-white/12 bg-black/30 p-4">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/50">
-                      {c.label}
-                    </p>
-                    <p className="mt-1.5 text-2xl font-semibold">{c.value}</p>
-                    <p className="mt-1 text-xs text-white/60">{c.note}</p>
+            {/* OUTCOME 2: Interactive Board Slide Briefing Deck */}
+            {intent === "exec" && (
+              <motion.div
+                key="exec"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-5"
+              >
+                <div className="rounded-2xl border border-purple-300/30 bg-gradient-to-br from-[#231538] via-[#171124] to-[#0f0d16] p-7 sm:p-10 min-h-[290px] flex flex-col justify-between shadow-inner">
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.14em] text-purple-300">
+                    <span>{EXEC_SLIDES[slideIdx].kicker}</span>
+                    <span>Board-ready deck</span>
                   </div>
-                ))}
-              </div>
-            </motion.div>
+                  <div className="my-6">
+                    <h2 className="text-3xl sm:text-5xl leading-[1.06] text-white" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                      {EXEC_SLIDES[slideIdx].title}
+                    </h2>
+                    <ul className="mt-6 space-y-2.5 text-[15px] text-white/80">
+                      {EXEC_SLIDES[slideIdx].bullets.map((b) => (
+                        <li key={b} className="flex items-start gap-2.5">
+                          <span className="mt-2 h-1.5 w-1.5 rounded-full bg-purple-400 shrink-0" />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="flex items-center justify-between pt-4 border-t border-white/10">
+                    <div className="flex gap-1.5">
+                      {EXEC_SLIDES.map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setSlideIdx(i)}
+                          aria-label={`Go to slide ${i + 1}`}
+                          className={`h-2 rounded-full transition-all cursor-pointer ${
+                            i === slideIdx ? "w-8 bg-purple-400" : "w-2 bg-white/25"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSlideIdx((s) => (s - 1 + EXEC_SLIDES.length) % EXEC_SLIDES.length)}
+                        aria-label="Previous slide"
+                        className="rounded-full border border-white/20 p-2 hover:bg-white/10 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlideIdx((s) => (s + 1) % EXEC_SLIDES.length)}
+                        aria-label="Next slide"
+                        className="rounded-full bg-purple-400 p-2 text-[#0d0c10] hover:bg-purple-300 cursor-pointer"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* OUTCOME 3: Interactive SOC2 Audit Sign-off Checklist */}
+            {intent === "compliance" && (
+              <motion.div
+                key="compliance"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-3xl font-semibold" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                      SOC2 pre-release control gate
+                    </h2>
+                    <p className="mt-1 text-sm text-white/65">
+                      Toggle any control to simulate reviewer sign-off before publishing Q4 numbers.
+                    </p>
+                  </div>
+                  <div className="text-right font-mono">
+                    <p className="text-3xl font-bold text-teal-300">{pctVerified}%</p>
+                    <p className="text-[10px] uppercase tracking-[0.12em] text-white/55">
+                      {verifiedCount} / {controls.length} signed off
+                    </p>
+                  </div>
+                </div>
+
+                <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className="h-full bg-teal-400 transition-all duration-300"
+                    style={{ width: `${pctVerified}%` }}
+                  />
+                </div>
+
+                <div className="divide-y divide-white/10 rounded-2xl border border-white/12 bg-black/30">
+                  {controls.map((ctrl) => (
+                    <div key={ctrl.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setControls((prev) =>
+                              prev.map((c) =>
+                                c.id === ctrl.id ? { ...c, verified: !c.verified } : c
+                              )
+                            )
+                          }
+                          aria-pressed={ctrl.verified}
+                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border cursor-pointer transition-colors ${
+                            ctrl.verified
+                              ? "border-teal-400 bg-teal-400 text-[#0d0c10]"
+                              : "border-white/30 bg-transparent hover:border-teal-300"
+                          }`}
+                        >
+                          {ctrl.verified && <Check className="h-3.5 w-3.5 stroke-[3]" />}
+                        </button>
+                        <div>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-teal-300">
+                            {ctrl.id} · {ctrl.owner}
+                          </p>
+                          <p className="text-sm text-white/90">{ctrl.label}</p>
+                        </div>
+                      </div>
+                      <span
+                        className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.08em] ${
+                          ctrl.verified
+                            ? "bg-teal-400/15 text-teal-200"
+                            : "bg-amber-400/15 text-amber-200"
+                        }`}
+                      >
+                        {ctrl.verified ? "Verified" : "Pending sign-off"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+
+            {/* OUTCOME 4: Regional Capacity Heatmap & Rebalance Matrix */}
+            {intent === "regions" && (
+              <motion.div
+                key="regions"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-6"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <h2 className="text-3xl font-semibold" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+                    Regional load heatmap
+                  </h2>
+                  <label className="flex items-center gap-3 text-xs font-mono text-pink-200">
+                    <span>Shift South → West: {rebalance}%</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={18}
+                      value={rebalance}
+                      onChange={(e) => setRebalance(Number(e.target.value))}
+                      className="accent-pink-400 cursor-pointer"
+                    />
+                  </label>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full border-separate border-spacing-2 text-left text-sm">
+                    <thead>
+                      <tr className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/50">
+                        <th className="px-2 py-1">Hub</th>
+                        <th className="px-2 py-1 text-center">Shift A</th>
+                        <th className="px-2 py-1 text-center">Shift B</th>
+                        <th className="px-2 py-1 text-center">Shift C</th>
+                        <th className="px-2 py-1 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {REGION_ROWS.map((row) => {
+                        const delta =
+                          row.name === "South Hub"
+                            ? -rebalance
+                            : row.name === "West Hub"
+                            ? rebalance
+                            : 0;
+                        const avg = row.base + delta;
+                        const status = avg >= 93 ? "Overloaded" : avg >= 80 ? "Balanced" : "Spare";
+                        return (
+                          <tr key={row.name}>
+                            <td className="px-2 py-2 font-medium text-white">{row.name}</td>
+                            {row.shifts.map((s, si) => {
+                              const v = Math.min(100, Math.max(40, s + delta));
+                              const bg =
+                                v >= 93
+                                  ? "rgba(244,63,94,0.42)"
+                                  : v >= 82
+                                  ? "rgba(236,72,153,0.22)"
+                                  : "rgba(20,184,166,0.28)";
+                              return (
+                                <td
+                                  key={si}
+                                  className="rounded-lg py-3 text-center font-mono text-xs text-white transition-colors"
+                                  style={{ backgroundColor: bg }}
+                                >
+                                  {v}%
+                                </td>
+                              );
+                            })}
+                            <td className="px-2 py-2 text-right font-mono text-xs">
+                              <span
+                                className={
+                                  status === "Overloaded"
+                                    ? "text-rose-300"
+                                    : status === "Balanced"
+                                    ? "text-pink-200"
+                                    : "text-teal-300"
+                                }
+                              >
+                                {status}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
       </section>
@@ -346,10 +614,7 @@ export default function ShapeShifterExplainer() {
             <Shield className="h-3.5 w-3.5" />
             <span>The “Rules” Book · Enterprise Guardrails</span>
           </p>
-          <h2
-            className="mb-8 text-4xl sm:text-5xl leading-[1.04]"
-            style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-          >
+          <h2 className="mb-8 text-4xl sm:text-5xl leading-[1.04]" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
             Three ways to govern Just-in-Time UI.
           </h2>
 
@@ -386,10 +651,7 @@ export default function ShapeShifterExplainer() {
                   <span>{bar.val}%</span>
                 </div>
                 <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{ width: `${bar.val}%`, backgroundColor: bar.color }}
-                  />
+                  <div className="h-full rounded-full transition-all duration-500" style={{ width: `${bar.val}%`, backgroundColor: bar.color }} />
                 </div>
               </div>
             ))}
@@ -399,23 +661,15 @@ export default function ShapeShifterExplainer() {
 
       {/* Walt Whitman Pull Quote */}
       <section className="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
-        <blockquote
-          className="text-3xl sm:text-5xl italic leading-[1.15] text-white/95"
-          style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-        >
-          “Do I contradict myself? Very well, then I contradict myself, I am large, I contain
-          multitudes.”
+        <blockquote className="text-3xl sm:text-5xl italic leading-[1.15] text-white/95" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
+          “Do I contradict myself? Very well, then I contradict myself, I am large, I contain multitudes.”
         </blockquote>
         <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-white/50">
           — Walt Whitman (cited in the essay)
         </p>
-        <p className="mt-6 text-[16px] leading-relaxed text-white/70">
-          No one is just one persona. The teams that win build the smartest governance layers
-          and richest component libraries — letting the product shape-shift the moment the user does.
-        </p>
       </section>
 
-      {/* Fun Unsupported-Browser / Capability Modal (Native <dialog>, Modern Web Guidance) */}
+      {/* Native <dialog> Compatibility Modal */}
       <dialog
         ref={dialogRef}
         id="canvas-ui-compat"
@@ -430,11 +684,7 @@ export default function ShapeShifterExplainer() {
                 <Sparkles className="h-3 w-3" />
                 <span>Lab Field Note</span>
               </p>
-              <h1
-                id="compat-title"
-                className="text-2xl sm:text-3xl leading-tight"
-                style={{ fontFamily: "'Fraunces', Georgia, serif" }}
-              >
+              <h1 id="compat-title" className="text-2xl sm:text-3xl leading-tight" style={{ fontFamily: "'Fraunces', Georgia, serif" }}>
                 {caps?.htmlInCanvas
                   ? "Jackpot — your browser lives in the future."
                   : `Hey ${caps?.browserLabel ?? "time traveler"}, we brought a backup prism!`}
@@ -450,17 +700,11 @@ export default function ShapeShifterExplainer() {
               </button>
             </form>
           </div>
-
           <p className="text-sm leading-relaxed text-white/75">
-            This experiment is designed around cutting-edge{" "}
-            <strong className="text-white">HTML-in-Canvas</strong> effects (the API{" "}
-            <code className="font-mono text-xs text-fuchsia-200">canvasui.dev</code> uses to
-            shatter live, clickable HTML like glass). Because Safari, Firefox, and older Chrome
-            builds haven’t shipped <code className="font-mono text-xs">drawElementImage()</code>{" "}
-            yet, we gracefully swap in our live CSS/Motion prism mode — so you still get the full
-            interactive essay.
+            This experiment probes cutting-edge <strong className="text-white">HTML-in-Canvas</strong> effects
+            (<code className="font-mono text-xs text-fuchsia-200">drawElementImage()</code>). When unsupported,
+            we swap in live interactive CSS/Motion morphing so you still get all four UI transformations.
           </p>
-
           {caps && (
             <ul className="mt-5 grid grid-cols-2 gap-2 font-mono text-[11px]">
               {[
@@ -469,30 +713,16 @@ export default function ShapeShifterExplainer() {
                 { name: "View Transitions", ok: caps.viewTransitions },
                 { name: "CSS Scroll-Driven", ok: caps.scrollDrivenCss },
               ].map((row) => (
-                <li
-                  key={row.name}
-                  className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2"
-                >
-                  {row.ok ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                  ) : (
-                    <XCircle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  )}
+                <li key={row.name} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+                  {row.ok ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" /> : <XCircle className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
                   <span className="truncate">{row.name}</span>
                 </li>
               ))}
             </ul>
           )}
-
           <form method="dialog" className="mt-6 flex justify-end">
-            <button
-              type="submit"
-              autoFocus
-              className="w-full sm:w-auto rounded-full bg-fuchsia-400 px-5 py-2.5 text-sm font-semibold text-[#0d0c10] hover:bg-fuchsia-300 transition-colors cursor-pointer"
-            >
-              {caps?.htmlInCanvas
-                ? "Enter Full Canvas Mode"
-                : "Enter Interactive Prism Mode →"}
+            <button type="submit" autoFocus className="w-full sm:w-auto rounded-full bg-fuchsia-400 px-5 py-2.5 text-sm font-semibold text-[#0d0c10] hover:bg-fuchsia-300 transition-colors cursor-pointer">
+              {caps?.htmlInCanvas ? "Enter Full Canvas Mode" : "Enter Interactive Prism Mode →"}
             </button>
           </form>
         </div>

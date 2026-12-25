@@ -4,12 +4,13 @@ import LabDock from "../components/LabDock.astro";
 import ShapeShifterExplainer from "../components/experiments/shapeshifter/ShapeShifterExplainer";
 import { EXPERIMENTS } from "../data/experiments";
 
-const current = EXPERIMENTS[3];
-const next = EXPERIMENTS[0];
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "the-interface-is-a-shape-shifter");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 ---
 
 <BaseLayout
-  title={`${current.shortTitle} — Lab | Jeremy Johnson`}
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
   description={current.summary}
   bg="#0d0c10"
   fg="#f7f4ff"

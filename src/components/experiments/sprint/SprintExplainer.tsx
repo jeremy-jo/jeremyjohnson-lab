@@ -1,527 +1,565 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Volume2,
-  VolumeX,
-  Zap,
-} from "lucide-react";
+import { useState } from "react";
+import { motion, AnimatePresence } from "motion/react";
+import { ArrowRight, X } from "lucide-react";
 
-interface VariantTile {
+type Phase = "rationed" | "diverge" | "saturate" | "converge";
+
+interface ConceptTile {
   id: number;
-  name: string;
-  cluster: "Flow" | "Async" | "Review" | "Hybrid";
-  feasibility: number; // 1-10
-  egoCost: "Low" | "Zero";
+  title: string;
+  cluster: string;
+  summary: string;
+  wire: "button" | "wizard" | "table" | "modal" | "queue" | "split" | "checklist" | "feed" | "diff" | "drawer" | "palette" | "chip";
+  verdict: "Cut" | "Blend" | "Winner" | "Rule out";
   note: string;
-  tag: string;
 }
 
-const VARIANTS: VariantTile[] = [
-  { id: 1, name: "Single Magic Button", cluster: "Flow", feasibility: 2, egoCost: "Low", tag: "Needs full API", note: "The whiteboard dream. Fails when System A syncs at midnight." },
-  { id: 2, name: "Progressive 3-Step Wizard", cluster: "Flow", feasibility: 8, egoCost: "Zero", tag: "Shippable", note: "Breaks complex orchestration into calm, digestible checkpoints." },
-  { id: 3, name: "Inline Table + Preview Drawer", cluster: "Review", feasibility: 9, egoCost: "Zero", tag: "High speed", note: "Keeps operators in context without forcing full-page navigation." },
-  { id: 4, name: "Blocking Confirmation Modal", cluster: "Flow", feasibility: 9, egoCost: "Zero", tag: "Interrupts flow", note: "PO spotted immediately that this breaks primary focus." },
-  { id: 5, name: "Live Bidirectional Sync", cluster: "Async", feasibility: 2, egoCost: "Low", tag: "Needs rewrite", note: "Requires microservices rewrite — great to rule out visually." },
-  { id: 6, name: "Async Queue + Status Tray", cluster: "Async", feasibility: 9, egoCost: "Zero", tag: "Shock-absorber", note: "Absorbs 8-second pipelines while users keep working." },
-  { id: 7, name: "Compact Inline Accordion", cluster: "Review", feasibility: 8, egoCost: "Zero", tag: "A11y risk", note: "Hides critical compliance alerts inside collapsed rows." },
-  { id: 8, name: "Two-Step Cached Split", cluster: "Hybrid", feasibility: 10, egoCost: "Zero", tag: "Winner · 1 sprint", note: "Architect favorite: works with cached read models today." },
-  { id: 9, name: "Local Stage + Diff Confirm", cluster: "Hybrid", feasibility: 8, egoCost: "Zero", tag: "Discrepancies only", note: "Stages data locally and asks humans to confirm only mismatches." },
-  { id: 10, name: "Line-by-Line Checklist", cluster: "Review", feasibility: 9, egoCost: "Zero", tag: "Auditable", note: "Strong for regulated workflows needing explicit sign-off." },
-  { id: 11, name: "Copy-Bridge Side-by-Side", cluster: "Hybrid", feasibility: 10, egoCost: "Zero", tag: "No API needed", note: "One-click copy blocks + deep link to partner portal." },
-  { id: 12, name: "Optimistic Card Commit", cluster: "Async", feasibility: 7, egoCost: "Zero", tag: "Feels instant", note: "Updates UI immediately with rollback safety net." },
-  { id: 13, name: "Exception-Only Drawer", cluster: "Review", feasibility: 9, egoCost: "Zero", tag: "90/10 split", note: "Auto-processes clean 90%, isolates 10% edge failures cleanly." },
-  { id: 14, name: "Progressive Estimate Bar", cluster: "Async", feasibility: 9, egoCost: "Zero", tag: "200ms feedback", note: "Shows high-confidence estimates while exact totals compute." },
-  { id: 15, name: "Batch Grouping Triage", cluster: "Review", feasibility: 8, egoCost: "Zero", tag: "Fast cleanup", note: "Clusters failures by root pattern for one-click bulk fixes." },
-  { id: 16, name: "Split Inbox View", cluster: "Hybrid", feasibility: 8, egoCost: "Zero", tag: "High volume", note: "Separates unverified items from ready-to-approve actions." },
-  { id: 17, name: "Timeline Activity Feed", cluster: "Async", feasibility: 7, egoCost: "Zero", tag: "Good for ops", note: "Makes midnight batch handoffs transparent across shifts." },
-  { id: 18, name: "Keyboard Command Palette", cluster: "Flow", feasibility: 7, egoCost: "Zero", tag: "Power users", note: "Shaves clicks off repeat tasks for veteran analysts." },
-  { id: 19, name: "Persistent Header Chip", cluster: "Async", feasibility: 10, egoCost: "Zero", tag: "Low risk", note: "Tiny footprint alerts operators the second a report lands." },
-  { id: 20, name: "Guided Reconciliation Flow", cluster: "Hybrid", feasibility: 9, egoCost: "Zero", tag: "Zero tech debt", note: "Turns a 20-minute cross-system chore into a 2-minute flow." },
+const CONCEPTS: ConceptTile[] = [
+  { id: 1, title: "Single Magic Button", cluster: "Flow", wire: "button", verdict: "Rule out", note: "Whiteboard dream. Breaks the second System A syncs at midnight." },
+  { id: 2, title: "3-Step Wizard", cluster: "Flow", wire: "wizard", verdict: "Blend", note: "Calm pacing when cross-team approvals span departments." },
+  { id: 3, title: "Inline Table + Drawer", cluster: "Review", wire: "table", verdict: "Blend", note: "Zero page jumps for operators scanning hundreds of rows." },
+  { id: 4, title: "Blocking Confirm Modal", cluster: "Flow", wire: "modal", verdict: "Cut", note: "PO immediately felt how harshly this breaks focus." },
+  { id: 5, title: "Live Bidirectional Sync", cluster: "Async", wire: "feed", verdict: "Rule out", note: "Requires a microservices rewrite. Ruled out in 20 seconds." },
+  { id: 6, title: "Async Queue + Status Tray", cluster: "Async", wire: "queue", verdict: "Blend", note: "Absorbs an 8-second pipeline while users keep working." },
+  { id: 7, title: "Compact Inline Accordion", cluster: "Review", wire: "checklist", verdict: "Cut", note: "Hides compliance warnings inside collapsed rows." },
+  { id: 8, title: "Two-Step Cached Split", cluster: "Hybrid", wire: "split", verdict: "Winner", note: "Lead architect spotted it instantly: works with cached read models today. Shipped in 1 sprint." },
+  { id: 9, title: "Local Stage + Diff", cluster: "Hybrid", wire: "diff", verdict: "Blend", note: "Asks humans to verify only discrepancies, never clean rows." },
+  { id: 10, title: "Line-by-Line Checklist", cluster: "Review", wire: "checklist", verdict: "Blend", note: "Strong for regulated workflows needing explicit sign-off." },
+  { id: 11, title: "Copy-Bridge Side-by-Side", cluster: "Hybrid", wire: "split", verdict: "Blend", note: "One-click copy blocks when partner APIs don’t exist." },
+  { id: 12, title: "Optimistic Card Commit", cluster: "Async", wire: "button", verdict: "Cut", note: "Feels instant, risky without rollback confirmation." },
+  { id: 13, title: "90/10 Exception Drawer", cluster: "Review", wire: "drawer", verdict: "Blend", note: "Processes the clean 90% and isolates the 10% failures." },
+  { id: 14, title: "Progressive Estimate Bar", cluster: "Async", wire: "queue", verdict: "Blend", note: "200ms high-confidence preview while exact figures crunch." },
+  { id: 15, title: "Pattern-Grouped Triage", cluster: "Review", wire: "table", verdict: "Cut", note: "Strong idea, heavier than MVP needs." },
+  { id: 16, title: "Split Inbox Triage", cluster: "Hybrid", wire: "split", verdict: "Blend", note: "Separates unverified exceptions from ready actions." },
+  { id: 17, title: "Shift Activity Timeline", cluster: "Async", wire: "feed", verdict: "Cut", note: "Great for handoffs, noisy for primary triage." },
+  { id: 18, title: "Command Palette Flow", cluster: "Flow", wire: "palette", verdict: "Cut", note: "Power-user delight; steep curve for occasional staff." },
+  { id: 19, title: "Persistent Header Chip", cluster: "Async", wire: "chip", verdict: "Blend", note: "Low-cost status beacon borrowed into the winning flow." },
+  { id: 20, title: "Guided Reconciliation", cluster: "Hybrid", wire: "wizard", verdict: "Cut", note: "Turns a 20-minute chore into 2 minutes — close runner-up." },
 ];
 
-const COMPARISON_DATA = [
-  { metric: "Cost / Variant", twoOptions: 92, twentySprint: 12 },
-  { metric: "Ego Defense", twoOptions: 86, twentySprint: 14 },
-  { metric: "Binary Stalemates", twoOptions: 80, twentySprint: 18 },
-  { metric: "Hybrid Patterns", twoOptions: 22, twentySprint: 94 },
-  { metric: "Eng Buy-In", twoOptions: 38, twentySprint: 91 },
+const PHASES: Array<{
+  id: Phase;
+  num: string;
+  label: string;
+  headline: string;
+  sub: string;
+  visibleIds: number[];
+}> = [
+  {
+    id: "rationed",
+    num: "01",
+    label: "Rationed",
+    headline: "Two precious options.",
+    sub: "Before AI, teams could only afford Option A (ambitious) and Option B (safe). Ego entered the room and meetings stalled in binary battles.",
+    visibleIds: [1, 4],
+  },
+  {
+    id: "diverge",
+    num: "02",
+    label: "Diverge",
+    headline: "Pull the problem apart.",
+    sub: "Ten structurally different interaction models appear in minutes — wizards, tables, queues, diffs, split panes. Nobody owns a single screen emotionally.",
+    visibleIds: [1, 2, 3, 4, 6, 8, 9, 10, 13, 18],
+  },
+  {
+    id: "saturate",
+    num: "03",
+    label: "Saturate",
+    headline: "All twenty angles on one table.",
+    sub: "When variation is practically free, you flood the canvas until the quiet hybrid patterns hiding between extremes jump straight out.",
+    visibleIds: CONCEPTS.map((c) => c.id),
+  },
+  {
+    id: "converge",
+    num: "04",
+    label: "Converge",
+    headline: "One shippable answer.",
+    sub: "Engineering spots Option 08 (Two-Step Cached Split), borrows the async status chip from Option 19 and exception drawer from Option 13 — ready in one sprint.",
+    visibleIds: [8, 13, 19],
+  },
 ];
 
-const LATENCY_DATA = [
-  { sec: "0s", rawWait: 5, shockAbsorber: 20 },
-  { sec: "0.2s", rawWait: 6, shockAbsorber: 68 },
-  { sec: "1s", rawWait: 8, shockAbsorber: 76 },
-  { sec: "2s", rawWait: 10, shockAbsorber: 82 },
-  { sec: "4s", rawWait: 14, shockAbsorber: 88 },
-  { sec: "6s", rawWait: 20, shockAbsorber: 92 },
-  { sec: "8s", rawWait: 100, shockAbsorber: 100 },
-];
-
-const EXCEPTIONS = [
-  { id: "REC-408", issue: "Missing partner tax ID", fix: "Apply cached org ID", fixed: false },
-  { id: "REC-412", issue: "Currency mismatch (CAD/USD)", fix: "Convert using daily spot", fixed: false },
-  { id: "REC-419", issue: "Duplicate PO reference", fix: "Link to parent invoice", fixed: false },
-];
-
-function playClickSound(enabled: boolean, pitch = 520) {
-  if (!enabled || typeof window === "undefined") return;
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(pitch, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(pitch * 0.55, ctx.currentTime + 0.045);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.055);
-  } catch {
-    // Ignore audio context restrictions gracefully
+function MiniWire({ type, active }: { type: ConceptTile["wire"]; active?: boolean }) {
+  const stroke = active ? "#000000" : "#6d6d6d";
+  const fill = active ? "#000000" : "#e5e5e5";
+  const soft = active ? "rgba(0,0,0,0.12)" : "#f2f2f2";
+  if (type === "split") {
+    return (
+      <div className="grid grid-cols-2 gap-1.5 h-12">
+        <div className="space-y-1 p-1.5" style={{ background: soft }}>
+          <div className="h-1.5 w-3/4" style={{ background: stroke }} />
+          <div className="h-1.5 w-1/2" style={{ background: fill }} />
+          <div className="h-1.5 w-2/3" style={{ background: fill }} />
+        </div>
+        <div className="p-1.5 flex flex-col justify-between" style={{ border: `1px solid ${stroke}` }}>
+          <div className="h-2 w-full" style={{ background: stroke }} />
+          <div className="h-1.5 w-2/3" style={{ background: fill }} />
+        </div>
+      </div>
+    );
   }
+  if (type === "wizard") {
+    return (
+      <div className="flex flex-col justify-between h-12 p-1.5" style={{ background: soft }}>
+        <div className="flex gap-1">
+          <div className="h-1 flex-1" style={{ background: stroke }} />
+          <div className="h-1 flex-1" style={{ background: fill }} />
+          <div className="h-1 flex-1" style={{ background: fill }} />
+        </div>
+        <div className="h-5 w-full" style={{ border: `1px solid ${stroke}` }} />
+      </div>
+    );
+  }
+  if (type === "table") {
+    return (
+      <div className="space-y-1 h-12 p-1.5" style={{ background: soft }}>
+        {[0, 1, 2, 3].map((r) => (
+          <div key={r} className="grid grid-cols-3 gap-1">
+            <div className="h-1.5" style={{ background: r === 0 ? stroke : fill }} />
+            <div className="h-1.5" style={{ background: fill }} />
+            <div className="h-1.5" style={{ background: fill }} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (type === "queue" || type === "feed") {
+    return (
+      <div className="flex flex-col justify-center gap-1.5 h-12 px-1.5" style={{ background: soft }}>
+        <div className="h-2 w-full" style={{ background: fill }}>
+          <div className="h-full w-2/3" style={{ background: stroke }} />
+        </div>
+        <div className="flex justify-between">
+          <div className="h-1.5 w-1/3" style={{ background: stroke }} />
+          <div className="h-1.5 w-1/4" style={{ background: fill }} />
+        </div>
+      </div>
+    );
+  }
+  if (type === "drawer") {
+    return (
+      <div className="grid grid-cols-[1fr_34%] gap-1 h-12">
+        <div className="p-1.5 space-y-1" style={{ background: soft }}>
+          <div className="h-1.5 w-4/5" style={{ background: fill }} />
+          <div className="h-1.5 w-3/5" style={{ background: fill }} />
+        </div>
+        <div className="p-1" style={{ background: stroke }} />
+      </div>
+    );
+  }
+  if (type === "modal") {
+    return (
+      <div className="flex items-center justify-center h-12" style={{ background: soft }}>
+        <div className="w-3/5 h-7 p-1 flex flex-col justify-between bg-white" style={{ border: `1px solid ${stroke}` }}>
+          <div className="h-1.5 w-2/3" style={{ background: stroke }} />
+          <div className="h-1.5 w-1/2 self-end" style={{ background: fill }} />
+        </div>
+      </div>
+    );
+  }
+  if (type === "chip") {
+    return (
+      <div className="flex flex-col justify-between h-12 p-1.5" style={{ background: soft }}>
+        <div className="self-end h-2.5 w-10 rounded-full" style={{ background: stroke }} />
+        <div className="h-4 w-full bg-white" style={{ border: `1px solid ${fill}` }} />
+      </div>
+    );
+  }
+  if (type === "palette") {
+    return (
+      <div className="flex items-start justify-center pt-1.5 h-12" style={{ background: soft }}>
+        <div className="w-4/5 bg-white p-1 space-y-1" style={{ border: `1px solid ${stroke}` }}>
+          <div className="h-1.5 w-full" style={{ background: stroke }} />
+          <div className="h-1 w-2/3" style={{ background: fill }} />
+        </div>
+      </div>
+    );
+  }
+  if (type === "diff") {
+    return (
+      <div className="grid grid-cols-2 gap-1 h-12 p-1.5" style={{ background: soft }}>
+        <div className="h-full" style={{ border: `1px dashed ${stroke}` }} />
+        <div className="h-full" style={{ background: stroke }} />
+      </div>
+    );
+  }
+  if (type === "checklist") {
+    return (
+      <div className="space-y-1 h-12 p-1.5" style={{ background: soft }}>
+        {[0, 1, 2].map((r) => (
+          <div key={r} className="flex items-center gap-1.5">
+            <div className="h-2 w-2" style={{ border: `1px solid ${stroke}`, background: r === 0 ? stroke : "transparent" }} />
+            <div className="h-1.5 flex-1" style={{ background: fill }} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-center h-12" style={{ background: soft }}>
+      <div className="h-5 w-16 rounded-full" style={{ background: stroke }} />
+    </div>
+  );
 }
+
+const SHOCK_CASES = [
+  {
+    key: "silo",
+    title: "When systems cannot talk",
+    dream: "App silently updates partner CRM across three departments.",
+    reality: "Security blocks cross-system writes; no export API exists.",
+    absorber: "Side-by-side verification with one-click copy blocks, deep links, and reconciliation checklist — 20 min drops to 2.",
+  },
+  {
+    key: "slow",
+    title: "When data is slow",
+    dream: "Hit submit, 30,000 rows return instantaneously.",
+    reality: "Analytical pipeline takes 8 full seconds every time.",
+    absorber: "200ms high-confidence estimate, optimistic UI so work continues, and a persistent header status chip.",
+  },
+  {
+    key: "partial",
+    title: "When automation is 90% right",
+    dream: "500 records process with zero exceptions.",
+    reality: "10% fail silently with opaque error codes.",
+    absorber: "Commit the clean 90% immediately; group the remaining 10% inside an exception drawer with one-click fixes.",
+  },
+];
+
+const EASE_MONOPO = [0.19, 1, 0.22, 1] as const;
 
 export default function SprintExplainer() {
-  const [soundOn, setSoundOn] = useState(false);
-  const [cluster, setCluster] = useState<"All" | VariantTile["cluster"]>("All");
-  const [selectedId, setSelectedId] = useState<number>(8);
-  const [simState, setSimState] = useState<"idle" | "running" | "done">("idle");
-  const [simProgress, setSimProgress] = useState(0);
-  const [exceptions, setExceptions] = useState(EXCEPTIONS);
-  const [mounted, setMounted] = useState(false);
-  const timerRef = useRef<number | null>(null);
+  const [phase, setPhase] = useState<Phase>("saturate");
+  const [selected, setSelected] = useState<ConceptTile | null>(null);
+  const [shockIdx, setShockIdx] = useState(0);
 
-  useEffect(() => {
-    setMounted(true);
-    return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current);
-    };
-  }, []);
-
-  const visibleVariants =
-    cluster === "All" ? VARIANTS : VARIANTS.filter((v) => v.cluster === cluster);
-  const selected = VARIANTS.find((v) => v.id === selectedId) || VARIANTS[7];
-
-  const startBatchSim = () => {
-    playClickSound(soundOn, 660);
-    if (timerRef.current) window.clearInterval(timerRef.current);
-    setSimState("running");
-    setSimProgress(8);
-    const started = Date.now();
-    timerRef.current = window.setInterval(() => {
-      const elapsed = Date.now() - started;
-      const pct = Math.min(100, Math.round((elapsed / 4000) * 100));
-      setSimProgress(pct);
-      if (pct >= 100) {
-        if (timerRef.current) window.clearInterval(timerRef.current);
-        setSimState("done");
-        playClickSound(soundOn, 880);
-      }
-    }, 100);
-  };
-
-  const resolveException = (id: string) => {
-    playClickSound(soundOn, 740);
-    setExceptions((prev) => prev.map((e) => (e.id === id ? { ...e, fixed: true } : e)));
-  };
-
-  const fixedCount = exceptions.filter((e) => e.fixed).length;
+  const currentPhase = PHASES.find((p) => p.id === phase)!;
+  const visibleSet = new Set(currentPhase.visibleIds);
+  const visibleTiles = CONCEPTS.filter((c) => visibleSet.has(c.id));
 
   return (
     <div
-      className="min-h-screen pb-28 text-[#181b20]"
-      style={{
-        backgroundColor: "#f1f3f5",
-        fontFamily: "'Space Grotesk', system-ui, sans-serif",
-      }}
+      className="min-h-screen bg-white text-black pb-28"
+      style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
     >
-      {/* Top Studio Bar */}
-      <header className="sticky top-0 z-30 border-b border-black/10 bg-[#f1f3f5]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
-          <div className="flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.14em]">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#b9f426] border border-black/40" />
-            <span className="font-semibold">Studio 03 / 20-Version Sprint</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !soundOn;
-              setSoundOn(next);
-              if (next) playClickSound(true, 620);
-            }}
-            aria-label={soundOn ? "Mute UI click sounds" : "Enable tactile UI click sounds"}
-            aria-pressed={soundOn}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] transition-all cursor-pointer ${
-              soundOn
-                ? "border-[#181b20] bg-[#b9f426] text-[#181b20] shadow-[2px_2px_0_#181b20]"
-                : "border-black/15 bg-white text-black/65 hover:border-black/40"
-            }`}
-          >
-            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span>{soundOn ? "Sound On" : "Sound Off"}</span>
-          </button>
-        </div>
+      {/* Top Minimal Transparent Nav (monopo saigon style) */}
+      <header className="sticky top-0 z-30 flex items-center justify-between px-6 py-4 bg-white/85 backdrop-blur-sm border-b border-black/10">
+        <span className="text-[12px] tracking-[0.06em] uppercase font-medium">
+          The 20-Version Sprint
+        </span>
+        <span className="text-[11px] text-[#6d6d6d] tracking-[0.04em]">
+          Sep 15, 2026 · 9 min essay
+        </span>
       </header>
 
-      {/* Hero */}
-      <section className="mx-auto max-w-6xl px-5 pb-12 pt-14 sm:px-8 sm:pt-18">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-3 py-1 font-mono text-[11px] uppercase tracking-[0.12em]">
-              <Zap className="h-3 w-3 text-[#2257ff]" />
-              <span>EvilCharts-style Data + Tactile Maker Board</span>
-            </p>
-            <h1 className="text-5xl font-bold leading-[0.98] tracking-[-0.035em] sm:text-7xl">
-              Stop rationing{" "}
-              <span className="inline-block rounded-xl bg-[#b9f426] px-3 py-0.5 border border-[#181b20] shadow-[4px_4px_0_#181b20]">
-                two
-              </span>{" "}
-              options.
-            </h1>
-            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-black/70">
-              When AI drives the cost of interface variation toward zero, you don’t bring Option A
-              (ambitious) and Option B (safe) to sprint grooming. You saturate the design space
-              until the shippable answer jumps right off the board.
-            </p>
+      {/* Full-bleed Hero with Iridescent Fade ONLY inside hero backdrop (monopo saigon) */}
+      <section className="relative overflow-hidden border-b border-black/10">
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(108deg, rgb(64, 118, 86) 0%, rgb(196, 118, 22) 48%, rgb(142, 34, 28) 100%)",
+          }}
+        />
+        <div className="relative z-10 mx-auto flex min-h-[70svh] max-w-[1160px] flex-col justify-between px-6 py-12 sm:py-16 text-white">
+          <div className="flex justify-between items-start text-[12px] tracking-[0.06em] uppercase text-white/90">
+            <span>Diverge · Saturate · Converge</span>
+            <span>02 → 20 → 01</span>
           </div>
-          <div className="lg:col-span-4 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-black/12 bg-white p-4 shadow-sm">
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-black/50">Before</p>
-              <p className="mt-1 text-3xl font-bold">2</p>
-              <p className="text-xs text-black/60">Precious mocks / 3 days</p>
-            </div>
-            <div className="rounded-2xl border-2 border-[#181b20] bg-[#181b20] p-4 text-white shadow-[4px_4px_0_#b9f426]">
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#b9f426]">With AI</p>
-              <p className="mt-1 text-3xl font-bold">20</p>
-              <p className="text-xs text-white/75">Live variants / afternoon</p>
-            </div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: EASE_MONOPO }}
+            className="text-[clamp(3.6rem,11vw,8.5rem)] font-normal leading-[0.88] tracking-[-0.04em] py-6"
+          >
+            Twenty
+            <br />
+            versions.
+          </motion.h1>
+
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <p className="max-w-md text-[16px] leading-[1.45] text-white/92">
+              When generating variations costs almost nothing, the right path stops
+              being an argument — it becomes obvious on the table.
+            </p>
+            {/* Signature rotating circular scroll badge */}
+            <motion.svg
+              viewBox="0 0 100 100"
+              className="h-20 w-20 shrink-0 text-white/90"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
+              aria-hidden="true"
+            >
+              <defs>
+                <path
+                  id="sprint-scroll-ring"
+                  d="M 50,50 m -37,0 a 37,37 0 1,1 74,0 a 37,37 0 1,1 -74,0"
+                />
+              </defs>
+              <text fill="currentColor" fontSize="9.5" letterSpacing="2.8" fontWeight="500">
+                <textPath href="#sprint-scroll-ring">
+                  SCROLL DOWN · SCROLL DOWN ·
+                </textPath>
+              </text>
+              <circle cx="50" cy="50" r="3" fill="currentColor" />
+            </motion.svg>
           </div>
         </div>
       </section>
 
-      {/* Playable 20-Version Contact Sheet */}
-      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-        <div className="rounded-3xl border border-black/15 bg-white p-5 sm:p-8 shadow-sm">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-black/10 pb-4">
-            <div>
-              <h2 className="text-2xl font-bold tracking-[-0.02em]">
-                Interactive 20-Version Contact Sheet
-              </h2>
-              <p className="text-sm text-black/60">
-                Click any tile to inspect its feasibility score and architect reaction.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {(["All", "Flow", "Async", "Review", "Hybrid"] as const).map((c) => (
+      {/* Core Interactive Visual: Diverge / Saturate / Converge */}
+      <section className="mx-auto max-w-[1160px] px-6 py-20 sm:py-24">
+        {/* Phase Pills (75px full-pill radius, 1px solid #000, zero shadow!) */}
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-5">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Design space phase">
+            {PHASES.map((p) => {
+              const active = p.id === phase;
+              return (
                 <button
-                  key={c}
+                  key={p.id}
                   type="button"
-                  onClick={() => {
-                    playClickSound(soundOn, 480);
-                    setCluster(c);
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setPhase(p.id)}
+                  className="rounded-full border border-black px-5 py-2.5 text-[12px] tracking-[0.04em] transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: active ? "#000000" : "#ffffff",
+                    color: active ? "#ffffff" : "#000000",
+                    transitionDuration: "0.4s",
                   }}
-                  className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase tracking-[0.1em] transition-all cursor-pointer ${
-                    cluster === c
-                      ? "bg-[#2257ff] text-white"
-                      : "bg-[#f1f3f5] text-black/65 hover:bg-black/10"
-                  }`}
                 >
-                  {c}
+                  {p.num} · {p.label}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
+          <span className="text-[12px] text-[#6d6d6d] tabular-nums">
+            Showing {visibleTiles.length} of 20 concepts
+          </span>
+        </div>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {visibleVariants.map((v) => {
-                const isSelected = v.id === selected.id;
-                const isWinner = v.id === 8;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => {
-                      playClickSound(soundOn, 440 + v.id * 18);
-                      setSelectedId(v.id);
-                    }}
-                    className={`rounded-xl border p-3 text-left transition-all cursor-pointer active:translate-y-0.5 ${
-                      isSelected
-                        ? "border-2 border-[#181b20] bg-[#b9f426] shadow-[3px_3px_0_#181b20]"
-                        : isWinner
-                        ? "border-[#2257ff]/60 bg-[#eef3ff] hover:border-[#2257ff]"
-                        : "border-black/12 bg-[#f8f9fa] hover:border-black/35"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between font-mono text-[10px]">
-                      <span className="font-semibold">
-                        {String(v.id).padStart(2, "0")}
-                      </span>
-                      <span className="opacity-65">{v.feasibility}/10</span>
-                    </div>
-                    <p className="mt-2 text-[12px] font-semibold leading-snug">{v.name}</p>
-                    <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.06em] opacity-60">
-                      {v.cluster}
+        {/* Phase Copy */}
+        <div className="mb-10 grid gap-4 md:grid-cols-12 md:items-end border-b border-black pb-8">
+          <motion.h2
+            key={currentPhase.id + "-h"}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: EASE_MONOPO }}
+            className="md:col-span-6 text-[clamp(2.2rem,5vw,3.6rem)] font-light leading-[1.04] tracking-[-0.03em]"
+          >
+            {currentPhase.headline}
+          </motion.h2>
+          <p className="md:col-span-6 text-[16px] leading-[1.5] text-[#404040]">
+            {currentPhase.sub}
+          </p>
+        </div>
+
+        {/* Animated Concept Canvas — 0px sharp architectural cards! */}
+        <motion.div
+          layout
+          className={`grid gap-px bg-black/15 border border-black/15 ${
+            phase === "rationed"
+              ? "grid-cols-1 sm:grid-cols-2"
+              : phase === "converge"
+              ? "grid-cols-1 sm:grid-cols-3"
+              : phase === "diverge"
+              ? "grid-cols-2 sm:grid-cols-5"
+              : "grid-cols-2 sm:grid-cols-4 lg:grid-cols-5"
+          }`}
+        >
+          <AnimatePresence mode="popLayout">
+            {visibleTiles.map((tile) => {
+              const isWinner = phase === "converge" && tile.verdict === "Winner";
+              return (
+                <motion.button
+                  layout
+                  key={tile.id}
+                  type="button"
+                  onClick={() => setSelected(tile)}
+                  initial={{ opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: 0.65, ease: EASE_MONOPO }}
+                  className="group relative flex flex-col justify-between p-4 sm:p-5 text-left transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: isWinner ? "#000000" : "#ffffff",
+                    color: isWinner ? "#ffffff" : "#000000",
+                    minHeight: phase === "rationed" || phase === "converge" ? "210px" : "152px",
+                  }}
+                >
+                  <div className="flex items-center justify-between text-[11px] tabular-nums opacity-65">
+                    <span>{String(tile.id).padStart(2, "0")}</span>
+                    <span>{phase === "converge" ? tile.verdict : tile.cluster}</span>
+                  </div>
+
+                  <div className="my-3">
+                    <MiniWire
+                      type={tile.wire}
+                      active={isWinner || phase === "rationed"}
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-[13px] font-medium leading-snug">
+                      {tile.title}
                     </p>
-                  </button>
-                );
-              })}
-            </div>
+                    {(phase === "rationed" || phase === "converge") && (
+                      <p className="mt-1.5 text-[12px] leading-relaxed opacity-72">
+                        {tile.note}
+                      </p>
+                    )}
+                  </div>
+                </motion.button>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
 
-            {/* Inspector */}
-            <aside className="lg:col-span-4 flex flex-col justify-between rounded-2xl border-2 border-[#181b20] bg-[#181b20] p-6 text-white shadow-[5px_5px_0_#2257ff]">
-              <div>
-                <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.14em] text-[#b9f426]">
-                  <span>Option {String(selected.id).padStart(2, "0")}</span>
-                  <span>{selected.tag}</span>
-                </div>
-                <h3 className="mt-3 text-2xl font-bold leading-tight">{selected.name}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-white/78">{selected.note}</p>
-              </div>
-              <div className="mt-6 border-t border-white/15 pt-4">
-                <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-white/60">
-                  <span>Backend Feasibility</span>
-                  <span className="text-white">{selected.feasibility} / 10</span>
-                </div>
-                <div className="mt-2 h-2 rounded-full bg-white/15 overflow-hidden">
+        {/* Quiet Funnel Readout Bar */}
+        <div className="mt-10 grid grid-cols-4 gap-3 pt-4">
+          {PHASES.map((p) => {
+            const pct = (p.visibleIds.length / 20) * 100;
+            const active = p.id === phase;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPhase(p.id)}
+                className="text-left cursor-pointer group"
+              >
+                <div className="h-[3px] w-full bg-black/10 overflow-hidden">
                   <div
-                    className="h-full rounded-full transition-all duration-300"
+                    className="h-full transition-all"
                     style={{
-                      width: `${selected.feasibility * 10}%`,
-                      backgroundColor: selected.feasibility >= 8 ? "#b9f426" : selected.feasibility >= 5 ? "#38bdf8" : "#f43f5e",
+                      width: `${pct}%`,
+                      backgroundColor: active ? "#000000" : "#9a9a9a",
+                      transitionDuration: "0.7s",
                     }}
                   />
                 </div>
-                <p className="mt-3 font-mono text-[10px] text-white/55">
-                  Emotional attachment: <span className="text-white">{selected.egoCost}</span>
+                <p className={`mt-2 text-[11px] uppercase tracking-[0.06em] ${active ? "text-black font-semibold" : "text-[#808080]"}`}>
+                  {p.label} · {p.visibleIds.length}
                 </p>
-              </div>
-            </aside>
-          </div>
+              </button>
+            );
+          })}
         </div>
       </section>
 
-      {/* EvilCharts-Style Animated Data Story */}
-      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-        <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-black/15 bg-[#12141a] p-6 text-white shadow-lg">
-            <div className="mb-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#b9f426]">
-                Animated Comparison · Bar Chart
-              </p>
-              <h3 className="mt-1 text-xl font-semibold">
-                2-Option Rationing vs. 20-Version Sprint
-              </h3>
-            </div>
-            <div className="h-64 w-full">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={COMPARISON_DATA} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" vertical={false} />
-                    <XAxis dataKey="metric" tick={{ fill: "rgba(255,255,255,0.65)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: "rgba(255,255,255,0.45)", fontSize: 10 }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1b1f29",
-                        border: "1px solid rgba(255,255,255,0.16)",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                        color: "#fff",
-                      }}
-                    />
-                    <Bar dataKey="twoOptions" name="2-Option Rationing" radius={[6, 6, 0, 0]} fill="#4b5563" />
-                    <Bar dataKey="twentySprint" name="20-Version Sprint" radius={[6, 6, 0, 0]}>
-                      {COMPARISON_DATA.map((_, idx) => (
-                        <Cell key={idx} fill={idx >= 3 ? "#b9f426" : "#2257ff"} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-3xl border border-black/15 bg-white p-6 shadow-sm">
-            <div className="mb-5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#2257ff]">
-                Shock-Absorber UI · Perceived Progress
-              </p>
-              <h3 className="mt-1 text-xl font-semibold">
-                Same 8-Second Backend. Radically Better Feel.
-              </h3>
-            </div>
-            <div className="h-64 w-full">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={LATENCY_DATA} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="shockGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#2257ff" stopOpacity={0.35} />
-                        <stop offset="95%" stopColor="#2257ff" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.08)" vertical={false} />
-                    <XAxis dataKey="sec" tick={{ fill: "rgba(0,0,0,0.55)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fill: "rgba(0,0,0,0.45)", fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#181b20",
-                        border: "none",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                        color: "#fff",
-                      }}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="rawWait"
-                      name="Raw Spinner"
-                      stroke="#9ca3af"
-                      strokeDasharray="4 4"
-                      fill="transparent"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="shockAbsorber"
-                      name="Shock-Absorber UI"
-                      stroke="#2257ff"
-                      strokeWidth={3}
-                      fill="url(#shockGrad)"
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Shock-Absorber Live Simulators */}
-      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-8">
-        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#2257ff]">
-          Three Shock-Absorber Patterns
-        </p>
-        <h2 className="mb-8 text-3xl font-bold tracking-[-0.025em] sm:text-4xl">
-          Designing without backend magic.
-        </h2>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* Async Pipeline Simulator */}
-          <div className="rounded-3xl border border-black/15 bg-white p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-black/55">
-                <Clock className="h-3.5 w-3.5 text-[#2257ff]" />
-                <span>Slow / Async Data</span>
-              </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] ${
-                  simState === "running"
-                    ? "bg-[#eef3ff] text-[#2257ff]"
-                    : simState === "done"
-                    ? "bg-[#b9f426] text-[#181b20]"
-                    : "bg-black/5 text-black/55"
-                }`}
-              >
-                {simState === "idle" ? "Ready" : simState === "running" ? `Running · ${simProgress}%` : "Report Ready"}
-              </span>
-            </div>
-            <p className="mb-4 text-sm leading-relaxed text-black/70">
-              High-confidence estimate appears in <strong>200ms</strong> while 30,000 rows crunch
-              in the background. Hit run to test the persistent status pattern.
+      {/* Shock-Absorber UI — Minimal Flat Gallery Band */}
+      <section className="border-y border-black/12 bg-[#f5f5f3] py-20">
+        <div className="mx-auto max-w-[1160px] px-6">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-[clamp(2rem,4.5vw,3.4rem)] font-light leading-[1.06] tracking-[-0.03em]">
+              The shock-absorber UI.
+            </h2>
+            <p className="max-w-sm text-[14px] text-[#525252] leading-relaxed">
+              When the backend can’t deliver pure magic, the interface absorbs the rough edges.
             </p>
-            <div className="mb-4 h-3 rounded-full bg-black/8 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-[#2257ff] transition-all duration-100"
-                style={{ width: `${simProgress}%` }}
-              />
-            </div>
-            <button
-              type="button"
-              onClick={startBatchSim}
-              className="rounded-xl border-2 border-[#181b20] bg-[#b9f426] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-[0.08em] shadow-[3px_3px_0_#181b20] transition-transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
-            >
-              {simState === "running" ? "Restart 30k-Row Job" : "Run Async Pipeline"}
-            </button>
           </div>
 
-          {/* 90/10 Exception Drawer */}
-          <div className="rounded-3xl border border-black/15 bg-white p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.1em] text-black/55">
-                <AlertCircle className="h-3.5 w-3.5 text-[#d13f22]" />
-                <span>Partial Automation (90 / 10)</span>
-              </div>
-              <span className="font-mono text-[10px] text-black/60">
-                {fixedCount} / {exceptions.length} resolved
-              </span>
-            </div>
-            <div className="space-y-2.5">
-              {exceptions.map((ex) => (
-                <div
-                  key={ex.id}
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 ${
-                    ex.fixed ? "border-emerald-300 bg-emerald-50" : "border-black/10 bg-[#f8f9fa]"
-                  }`}
+          <div className="grid grid-cols-1 md:grid-cols-3 border-t border-black">
+            {SHOCK_CASES.map((sc, i) => {
+              const active = shockIdx === i;
+              return (
+                <button
+                  key={sc.key}
+                  type="button"
+                  onClick={() => setShockIdx(i)}
+                  className="border-b md:border-b-0 md:border-r last:border-r-0 border-black/20 p-6 sm:p-8 text-left transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: active ? "#000000" : "transparent",
+                    color: active ? "#ffffff" : "#000000",
+                    transitionDuration: "0.4s",
+                  }}
                 >
-                  <div>
-                    <p className="font-mono text-[10px] font-semibold text-black/55">{ex.id}</p>
-                    <p className="text-sm font-medium">{ex.issue}</p>
+                  <p className="text-[11px] uppercase tracking-[0.08em] opacity-60">
+                    Case 0{i + 1}
+                  </p>
+                  <h3 className="mt-2 text-[22px] font-normal leading-tight tracking-[-0.02em]">
+                    {sc.title}
+                  </h3>
+                  <div className="mt-6 space-y-3 text-[13.5px] leading-relaxed">
+                    <p>
+                      <span className="opacity-55">Dream — </span>
+                      {sc.dream}
+                    </p>
+                    <p>
+                      <span className="opacity-55">Reality — </span>
+                      {sc.reality}
+                    </p>
+                    <p className="pt-3 border-t" style={{ borderColor: active ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.12)" }}>
+                      <span className="font-semibold">Shock-absorber — </span>
+                      {sc.absorber}
+                    </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={ex.fixed}
-                    onClick={() => resolveException(ex.id)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase cursor-pointer ${
-                      ex.fixed
-                        ? "bg-emerald-600/15 text-emerald-800 cursor-default"
-                        : "bg-[#181b20] text-white hover:bg-[#2257ff]"
-                    }`}
-                  >
-                    {ex.fixed ? (
-                      <>
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>Resolved</span>
-                      </>
-                    ) : (
-                      <span>{ex.fix}</span>
-                    )}
-                  </button>
-                </div>
-              ))}
-            </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Closing Quote */}
-      <section className="mx-auto max-w-4xl px-5 py-12 text-center sm:px-8">
-        <blockquote className="text-3xl sm:text-5xl font-bold leading-[1.1] tracking-[-0.03em]">
-          “When the backend cannot do magic, the interface steps up as a{" "}
-          <span className="bg-[#b9f426] px-2">shock absorber</span>.”
+      {/* Manifesto Close */}
+      <section className="mx-auto max-w-[920px] px-6 py-24 text-center">
+        <blockquote className="text-[clamp(2rem,4.8vw,3.6rem)] font-light leading-[1.12] tracking-[-0.03em]">
+          “Ego evaporates from the review when twenty options sit on the table.”
         </blockquote>
-        <p className="mt-5 text-[15.5px] leading-relaxed text-black/68">
-          There is almost always a good answer — you just have to be willing to look at enough
-          versions until you find it.
+        <p className="mt-6 text-[16px] text-[#6d6d6d]">
+          There is always a good answer. Look at enough versions until you find it.
         </p>
+        <a
+          href="https://jeremyjo.substack.com/p/enter-the-20-version-sprint-using"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-8 inline-flex items-center gap-2 rounded-full border border-black px-7 py-3 text-[12px] uppercase tracking-[0.08em] hover:bg-black hover:text-white transition-colors"
+        >
+          <span>Read original essay</span>
+          <ArrowRight className="h-3.5 w-3.5" />
+        </a>
       </section>
+
+      {/* Slide-over Inspector for any clicked tile */}
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            onClick={() => setSelected(null)}
+          >
+            <motion.div
+              initial={{ y: 20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 12, opacity: 0 }}
+              transition={{ duration: 0.35, ease: EASE_MONOPO }}
+              className="w-full max-w-md bg-white p-7 border border-black"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-black/15 pb-3">
+                <span className="text-[11px] uppercase tracking-[0.08em] text-[#6d6d6d]">
+                  Option {String(selected.id).padStart(2, "0")} · {selected.cluster} · {selected.verdict}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  aria-label="Close"
+                  className="p-1 hover:bg-black/5 cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="my-5">
+                <MiniWire type={selected.wire} active />
+              </div>
+              <h3 className="text-2xl font-normal tracking-[-0.02em]">{selected.title}</h3>
+              <p className="mt-2.5 text-[15px] leading-relaxed text-[#404040]">{selected.note}</p>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
