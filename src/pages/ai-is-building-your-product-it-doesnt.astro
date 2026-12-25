@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import ContextRepoExplainer from "../components/experiments/contextrepo/ContextRepoExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "ai-is-building-your-product-it-doesnt");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q2 2026",
+  index: "14",
+  slug: "ai-is-building-your-product-it-doesnt",
+  title: "AI Is Building Your Product. It Doesn't Know Your Customer.",
+  shortTitle: "The Context Repository",
+  shortDetail: "Cold-start vs. briefed agent diff and interactive 5-file Context Repository.",
+  stackLabel: "Void Editorial · Repo",
+  date: "Jun 9, 2026",
+  pubDate: "2026-06-09",
+  readMinutes: 8,
+  substackUrl: "https://jeremyjo.substack.com/p/ai-is-building-your-product-it-doesnt",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Scroll",
+  styleLabel: "Void Gallery Editorial",
+  summary: "Design systems now serve a third audience: AI agents. Explore the 5-file Context Repository.",
+  stack: ["Motion", "Markdown Explorer"],
+  accent: "#fe1e34",
+  surface: "#080808",
+  ink: "#fcfcfc",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,300;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#080808"
+  fg="#fcfcfc"
+  themeColor="#080808"
+  colorScheme="dark"
+>
+  <ContextRepoExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>

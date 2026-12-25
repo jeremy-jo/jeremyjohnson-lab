@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import SkillsExplainer from "../components/experiments/skills/SkillsExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "if-you-do-it-twice-automate-it-skills");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q3 2026",
+  index: "13",
+  slug: "if-you-do-it-twice-automate-it-skills",
+  title: "If You Do It Twice, Automate It: Skills, The Designer’s New Superpower",
+  shortTitle: "Automate It With Skills",
+  shortDetail: "Periwinkle poster wall on turning repeated design work into modular skills.",
+  stackLabel: "Poster Wall · Carousel",
+  date: "Aug 17, 2026",
+  pubDate: "2026-08-17",
+  readMinutes: 6,
+  substackUrl: "https://jeremyjo.substack.com/p/if-you-do-it-twice-automate-it-skills",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Experimental",
+  styleLabel: "Periwinkle Poster Monolith",
+  summary: "Turn repeated UX reviews, intake prompts, and research lookups into reusable AI skills.",
+  stack: ["Motion", "Skill Builder"],
+  accent: "#47f654",
+  surface: "#8e93ff",
+  ink: "#1a1a1a",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#8e93ff"
+  fg="#1a1a1a"
+  themeColor="#8e93ff"
+  colorScheme="light"
+>
+  <SkillsExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>

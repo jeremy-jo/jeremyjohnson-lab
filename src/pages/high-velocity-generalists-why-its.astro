@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import GeneralistsExplainer from "../components/experiments/generalists/GeneralistsExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "high-velocity-generalists-why-its");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q4 2026",
+  index: "03",
+  slug: "high-velocity-generalists-why-its",
+  title: "High-Velocity Generalists: Why It's Finally Our Time to Shine",
+  shortTitle: "High-Velocity Generalists",
+  shortDetail: "Iron Triangle collapse, Malte Kramer talent barbell & closed-loop velocity.",
+  stackLabel: "Magenta Splash · Motion",
+  date: "Oct 20, 2026",
+  pubDate: "2026-10-20",
+  readMinutes: 10,
+  substackUrl: "https://jeremyjo.substack.com/p/high-velocity-generalists-why-its",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Scroll",
+  styleLabel: "Lipstick Magenta Manifesto",
+  summary: "AI erased the bandwidth tax. See the Iron Triangle collapse into closed-loop building and the new talent barbell.",
+  stack: ["Motion", "SVG Morph"],
+  accent: "#db3c8a",
+  surface: "#fff8f6",
+  ink: "#00522d",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#fff8f6"
+  fg="#00522d"
+  themeColor="#fff8f6"
+  colorScheme="light"
+>
+  <GeneralistsExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import PromptsExplainer from "../components/experiments/prompts/PromptsExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "from-decision-trees-to-system-prompts");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q4 2026",
+  index: "02",
+  slug: "from-decision-trees-to-system-prompts",
+  title: "From Decision Trees to System Prompts: The Rebirth of Conversational Design",
+  shortTitle: "Decision Trees to Prompts",
+  shortDetail: "Northwind 9021-X prompt teardown, 4 A2UI pillars & voice-vs-screen choreography.",
+  stackLabel: "Cinema White · A2UI",
+  date: "Oct 27, 2026",
+  pubDate: "2026-10-27",
+  readMinutes: 14,
+  substackUrl: "https://jeremyjo.substack.com/p/from-decision-trees-to-system-prompts",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Scroll",
+  styleLabel: "Apple Cinema White",
+  summary: "Live engineer-vs-designer prompt teardown, A2UI component choreography, and multimodal voice-vs-screen rules.",
+  stack: ["Motion", "A2UI Carousel"],
+  accent: "#0071e3",
+  surface: "#ffffff",
+  ink: "#1d1d1f",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#ffffff"
+  fg="#1d1d1f"
+  themeColor="#ffffff"
+  colorScheme="light"
+>
+  <PromptsExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

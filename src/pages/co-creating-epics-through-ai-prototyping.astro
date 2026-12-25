@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import EpicsExplainer from "../components/experiments/epics/EpicsExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "co-creating-epics-through-ai-prototyping");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q3 2026",
+  index: "12",
+  slug: "co-creating-epics-through-ai-prototyping",
+  title: "Co-Creating Epics Through AI Prototyping Jams",
+  shortTitle: "AI Prototyping Jams",
+  shortDetail: "60-minute PO + UX + Eng jam that morphs a raw prompt into a lean epic.",
+  stackLabel: "MindMarket · Motion",
+  date: "Aug 25, 2026",
+  pubDate: "2026-08-25",
+  readMinutes: 6,
+  substackUrl: "https://jeremyjo.substack.com/p/co-creating-epics-through-ai-prototyping",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Scroll",
+  styleLabel: "Warm Cream Paper-Cut",
+  summary: "Replace three-day specs and handoff loss with a 60-minute time-boxed AI prototyping jam.",
+  stack: ["Motion", "Inter"],
+  accent: "#8ed462",
+  surface: "#f5f1e4",
+  ink: "#2c2e2a",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#f5f1e4"
+  fg="#2c2e2a"
+  themeColor="#f5f1e4"
+  colorScheme="light"
+>
+  <EpicsExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>

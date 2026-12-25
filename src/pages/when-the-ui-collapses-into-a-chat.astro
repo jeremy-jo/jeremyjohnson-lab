@@ -1,0 +1,46 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import ChatboxExplainer from "../components/experiments/chatbox/ChatboxExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "when-the-ui-collapses-into-a-chat");
+const current = EXPERIMENTS[idx] ?? {
+  type: "essay",
+  status: "live",
+  quarter: "Q3 2026",
+  index: "04",
+  slug: "when-the-ui-collapses-into-a-chat",
+  title: "When the UI Collapses Into a Chat Box",
+  shortTitle: "UI Collapses Into Chat",
+  shortDetail: "4 prompt failure modes, 3-layer Persona builder & Guided Flow anatomy.",
+  stackLabel: "Halftone Forge · Motion",
+  date: "Sep 22, 2026",
+  pubDate: "2026-09-22",
+  readMinutes: 12,
+  substackUrl: "https://jeremyjo.substack.com/p/when-the-ui-collapses-into-a-chat",
+  coverImage: "",
+  coverIsLocal: false,
+  category: "Experimental",
+  styleLabel: "Ember & Limestone Halftone",
+  summary: "Debug verbosity bloat, prompt collisions, sycophancy drift, and design your 3-layer agent persona.",
+  stack: ["Motion", "Persona Builder"],
+  accent: "#fc5000",
+  surface: "#e2e2df",
+  ink: "#070607",
+};
+const next = EXPERIMENTS[(idx + 1) % Math.max(EXPERIMENTS.length, 1)] ?? current;
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: jeremyjohnsononline.com`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Antonio:wght@700&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#e2e2df"
+  fg="#070607"
+  themeColor="#e2e2df"
+  colorScheme="light"
+>
+  <ChatboxExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>
