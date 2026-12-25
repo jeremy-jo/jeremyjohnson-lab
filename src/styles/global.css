@@ -89,6 +89,12 @@ dialog::backdrop {
   will-change: transform;
 }
 
+.folio-folder.is-open .folio-card {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .folio-card.is-scrubbing {
   transition: none;
 }

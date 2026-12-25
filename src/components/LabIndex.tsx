@@ -62,10 +62,16 @@ function QuarterFolder({
   const [scrubPos, setScrubPos] = useState<number | null>(null);
   const [isScrubbing, setIsScrubbing] = useState(false);
   const folderRef = useRef<HTMLDivElement | null>(null);
-  const pointerStartRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const didDragRef = useRef(false);
+  const lastScrubPosRef = useRef<number | null>(null);
   const suppressClickRef = useRef(false);
   const lastVibeIdxRef = useRef<number | null>(null);
+  const hoveredIdxRef = useRef<number | null>(null);
+  hoveredIdxRef.current = hoveredIdx;
+  const preTapHoveredRef = useRef<number | null>(null);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
 
   const liveCount = entries.filter((e) => e.status === "live").length;
   // Place live experiments first/prominent inside each folder fan
@@ -75,98 +81,128 @@ function QuarterFolder({
     return [...live, ...rest].slice(0, 5);
   }, [entries]);
 
+  const fanLenRef = useRef(fanEntries.length);
+  fanLenRef.current = fanEntries.length;
+
   useEffect(() => {
     if (!isOpen) {
       setHoveredIdx(null);
       setScrubPos(null);
       setIsScrubbing(false);
-      pointerStartRef.current = null;
+      touchStartRef.current = null;
+      lastScrubPosRef.current = null;
       didDragRef.current = false;
     }
   }, [isOpen]);
 
-  const computeScrubPos = (clientX: number) => {
+  // Native non-passive touch listeners so iOS Safari cannot cancel horizontal thumb-scrubbing
+  useEffect(() => {
     const el = folderRef.current;
-    if (!el || fanEntries.length <= 1) return 0;
-    const rect = el.getBoundingClientRect();
-    // Generous horizontal sweep zone matching the fanned arc
-    const pad = 26;
-    const left = rect.left - pad;
-    const right = rect.right + pad;
-    const ratio = Math.max(0, Math.min(1, (clientX - left) / (right - left)));
-    return ratio * (fanEntries.length - 1);
-  };
+    if (!el || !isOpen) return;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isOpen || e.pointerType !== "touch") return;
-    // Ignore drags starting down on the closed/front pocket toggle if user wants to close
-    pointerStartRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    didDragRef.current = false;
-    suppressClickRef.current = false;
-  };
+    const computePos = (clientX: number) => {
+      const len = fanLenRef.current;
+      if (len <= 1) return 0;
+      const rect = el.getBoundingClientRect();
+      const pad = 30;
+      const left = rect.left - pad;
+      const right = rect.right + pad;
+      const ratio = Math.max(0, Math.min(1, (clientX - left) / (right - left)));
+      return ratio * (len - 1);
+    };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isOpen || e.pointerType !== "touch") return;
-    const start = pointerStartRef.current;
-    if (!start || start.id !== e.pointerId) return;
+    const onTouchStart = (e: TouchEvent) => {
+      if (!isOpenRef.current || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const target = e.target as HTMLElement | null;
+      const onCard = Boolean(target?.closest("a.folio-card"));
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
+      preTapHoveredRef.current = hoveredIdxRef.current;
+      didDragRef.current = false;
+      suppressClickRef.current = false;
 
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-
-    // Wait for intentional horizontal thumb scrub so vertical page scrolling stays natural
-    if (!didDragRef.current) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
-        // User is scrolling the page vertically — yield cleanly
-        pointerStartRef.current = null;
-        return;
+      // Immediately magnify the card under the thumb when touching straight onto a card
+      if (onCard) {
+        const pos = computePos(t.clientX);
+        lastScrubPosRef.current = pos;
+        setScrubPos(pos);
+        setHoveredIdx(Math.round(pos));
+        setIsScrubbing(true);
       }
-      didDragRef.current = true;
-      suppressClickRef.current = true;
-      setIsScrubbing(true);
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // ignore if unsupported
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isOpenRef.current || e.touches.length !== 1) return;
+      const start = touchStartRef.current;
+      if (!start) return;
+      const t = e.touches[0];
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+
+      if (!didDragRef.current) {
+        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+        // Only yield to vertical scrolling if motion is strongly vertical AND didn't start on a card
+        const target = e.target as HTMLElement | null;
+        const onCard = Boolean(target?.closest("a.folio-card"));
+        if (!onCard && Math.abs(dy) > Math.abs(dx) * 1.35) {
+          touchStartRef.current = null;
+          setIsScrubbing(false);
+          setScrubPos(null);
+          return;
+        }
+        didDragRef.current = true;
+        suppressClickRef.current = true;
+        setIsScrubbing(true);
       }
-    }
 
-    const pos = computeScrubPos(e.clientX);
-    const nearest = Math.round(pos);
-    setScrubPos(pos);
-    setHoveredIdx(nearest);
+      // Prevent iOS Safari from hijacking the thumb scrub for scrolling or back-swipe
+      if (e.cancelable) e.preventDefault();
 
-    if (lastVibeIdxRef.current !== nearest) {
-      lastVibeIdxRef.current = nearest;
-      try {
-        navigator.vibrate?.(6);
-      } catch {
-        // no-op
+      const pos = computePos(t.clientX);
+      const nearest = Math.round(pos);
+      lastScrubPosRef.current = pos;
+      setScrubPos(pos);
+      setHoveredIdx(nearest);
+
+      if (lastVibeIdxRef.current !== nearest) {
+        lastVibeIdxRef.current = nearest;
+        try {
+          navigator.vibrate?.(6);
+        } catch {
+          // no-op
+        }
       }
-    }
-  };
+    };
 
-  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== "touch") return;
-    const wasDragging = didDragRef.current;
-    pointerStartRef.current = null;
-    if (wasDragging) {
+    const onTouchEnd = () => {
+      const wasDragging = didDragRef.current;
+      const latestPos = lastScrubPosRef.current;
+      touchStartRef.current = null;
       setIsScrubbing(false);
-      // Snap cleanly onto the nearest card and keep it enlarged so user can stop & tap it
-      const snapped = scrubPos !== null ? Math.round(scrubPos) : hoveredIdx;
       setScrubPos(null);
-      setHoveredIdx(snapped);
-      try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
-      } catch {
-        // ignore
-      }
-      window.setTimeout(() => {
+      if (wasDragging && latestPos !== null) {
+        setHoveredIdx(Math.round(latestPos));
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 260);
+      } else {
         suppressClickRef.current = false;
-      }, 80);
-    }
-    didDragRef.current = false;
-  };
+      }
+      didDragRef.current = false;
+      lastScrubPosRef.current = null;
+    };
+
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
+    };
+  }, [isOpen]);
 
   const activeEntry = isOpen && hoveredIdx !== null ? fanEntries[hoveredIdx] : null;
 
@@ -178,10 +214,6 @@ function QuarterFolder({
         style={isOpen ? { touchAction: "pan-y" } : undefined}
         role="group"
         aria-label={`${quarter} folder with ${entries.length} essays (${liveCount} live)`}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
         onClick={(e) => {
           if (suppressClickRef.current) {
             e.preventDefault();
@@ -214,11 +246,11 @@ function QuarterFolder({
             const rawFocus = Math.max(0, 1 - dist / 1.55);
             const eased = rawFocus * rawFocus * (3 - 2 * rawFocus);
             // Magnify straight up under finger/cursor, gently swell & part neighbors
-            scale = pose.scale + (1.22 - pose.scale) * eased;
-            ty = pose.y - 38 * eased;
-            rot = pose.rot * (1 - eased * 0.78);
+            scale = pose.scale + (1.24 - pose.scale) * eased;
+            ty = pose.y - 44 * eased;
+            rot = pose.rot * (1 - eased * 0.8);
             if (dist > 0.2 && dist < 2.2) {
-              const push = (1 - Math.min(1, dist / 2.2)) * (isScrubbing ? 18 : 11);
+              const push = (1 - Math.min(1, dist / 2.2)) * (isScrubbing ? 20 : 12);
               tx = pose.x + Math.sign(diff) * push;
             }
             zIndex = isFocused ? 50 : Math.max(zIndex, 34 - Math.round(dist * 7));
@@ -273,7 +305,7 @@ function QuarterFolder({
                 if (
                   typeof window !== "undefined" &&
                   window.matchMedia("(pointer: coarse)").matches &&
-                  hoveredIdx !== idx
+                  preTapHoveredRef.current !== idx
                 ) {
                   e.preventDefault();
                   setHoveredIdx(idx);
