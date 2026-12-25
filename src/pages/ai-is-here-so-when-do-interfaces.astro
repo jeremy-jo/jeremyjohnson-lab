@@ -12,12 +12,12 @@ const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 <BaseLayout
   title={`${current.shortTitle} — Lab: Interactive essays`}
   description={current.summary}
-  fontsHref="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap"
-  bg="#012624"
-  fg="#edfffe"
-  themeColor="#011d1c"
-  colorScheme="dark"
+  fontsHref="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+  bg="#E6E6E4"
+  fg="#2C222B"
+  themeColor="#E6E6E4"
+  colorScheme="light"
 >
   <InterfacesExplainer client:load />
-  <LabDock current={current} next={next} theme="dark" />
+  <LabDock current={current} next={next} theme="light" />
 </BaseLayout>

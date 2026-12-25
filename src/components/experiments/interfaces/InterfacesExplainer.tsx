@@ -1,166 +1,367 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useTransform, AnimatePresence } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
+import {
+  motion,
+  useScroll,
+  useTransform,
+  AnimatePresence,
+} from "motion/react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Layers,
+  MoveHorizontal,
+  Pause,
+  Play,
+  SlidersHorizontal,
+  Sparkles,
+  Volume2,
+  VolumeX,
+  Zap,
+} from "lucide-react";
 
-const PARADOX_ROWS = [
-  { bookmark: "Tactile micro-interactions", ship: "Default flat input fields" },
-  { bookmark: "Fluid spatial physics", ship: "Instant, jarring jump cuts" },
-  { bookmark: "Rich typographic identity", ship: "System-default sans-serif" },
-  { bookmark: "Subtle textural depth", ship: "Identical slate-gray cards" },
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+const GALLERY_TILES = [
+  {
+    src: "/lab/images/interfaces/somatic-dial.jpg",
+    alt: "Coral translucent glass rotary dial on pale concrete",
+    label: "Tactile weight",
+    x0: -38,
+    y0: -28,
+    x1: -58,
+    y1: -44,
+    w: "clamp(120px, 15vw, 220px)",
+    ratio: "1 / 1",
+    delay: "0s",
+    dur: "6.4s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-ribbon.jpg",
+    alt: "Flowing coral and cream silk ribbons in dark air",
+    label: "Kinetic momentum",
+    x0: 36,
+    y0: -30,
+    x1: 58,
+    y1: -42,
+    w: "clamp(150px, 19vw, 270px)",
+    ratio: "16 / 10",
+    delay: "0.9s",
+    dur: "7.2s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-prism.jpg",
+    alt: "Optical fluted glass prism refracting coral light",
+    label: "Optical depth",
+    x0: -41,
+    y0: 14,
+    x1: -62,
+    y1: 22,
+    w: "clamp(115px, 13vw, 190px)",
+    ratio: "3 / 4",
+    delay: "1.4s",
+    dur: "7.8s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-chrome.jpg",
+    alt: "Liquid chrome torus morphing into coral sphere",
+    label: "Spatial physics",
+    x0: 39,
+    y0: 16,
+    x1: 60,
+    y1: 26,
+    w: "clamp(120px, 14vw, 200px)",
+    ratio: "1 / 1",
+    delay: "0.4s",
+    dur: "6.8s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-key.jpg",
+    alt: "Translucent coral glass mechanical keycap",
+    label: "Press feedback",
+    x0: -18,
+    y0: 34,
+    x1: -44,
+    y1: 50,
+    w: "clamp(108px, 11.5vw, 168px)",
+    ratio: "1 / 1",
+    delay: "1.8s",
+    dur: "6.2s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-cards.jpg",
+    alt: "Matte black, cream, and coral hardware cards fanning out",
+    label: "Choreographed layers",
+    x0: 18,
+    y0: 34,
+    x1: 46,
+    y1: 48,
+    w: "clamp(132px, 14.5vw, 210px)",
+    ratio: "4 / 3",
+    delay: "0.6s",
+    dur: "7.5s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-wave.jpg",
+    alt: "Cascading plum ceramic ripples with coral glowing wave",
+    label: "Motion restraint",
+    x0: -8,
+    y0: -38,
+    x1: -12,
+    y1: -56,
+    w: "clamp(130px, 14vw, 206px)",
+    ratio: "4 / 3",
+    delay: "1.1s",
+    dur: "8.0s",
+  },
+  {
+    src: "/lab/images/interfaces/somatic-slices.jpg",
+    alt: "Stepped sequence of a brushed silver pendulum swinging",
+    label: "Stepped timing",
+    x0: 14,
+    y0: -39,
+    x1: 20,
+    y1: -58,
+    w: "clamp(136px, 15vw, 224px)",
+    ratio: "16 / 9",
+    delay: "0.2s",
+    dur: "7.1s",
+  },
 ];
 
 const FLYWHEEL_BLAND = [
-  { step: "01", title: "Cheaper Code", detail: "Automated scaffolding in seconds" },
-  { step: "02", title: "Saved Time", detail: "Poured straight into more tickets" },
-  { step: "03", title: "More Features", detail: "Generic forms & boilerplate cards" },
-  { step: "04", title: "Forgettable UI", detail: "Zero distinct brand personality" },
+  { step: "01", title: "Cheaper code", detail: "Automated scaffolding in seconds." },
+  { step: "02", title: "Saved time", detail: "Poured straight into more Jira tickets." },
+  { step: "03", title: "More features", detail: "Generic forms & slate boilerplate cards." },
+  { step: "04", title: "Forgettable UI", detail: "Speed accelerates commoditization." },
 ];
 
 const FLYWHEEL_CRAFT = [
-  { step: "01", title: "Cheaper Code", detail: "Baseline scaffolding handled by agents" },
-  { step: "02", title: "Craft Dividend", detail: "Reinvest saved hours into feel & feedback" },
-  { step: "03", title: "Working Physics", detail: "Motion, states & polish running in real code" },
-  { step: "04", title: "Distinct Software", detail: "Perceived reliability & peak-end memory" },
+  { step: "01", title: "Cheaper code", detail: "Baseline scaffolding handled by agents." },
+  { step: "02", title: "Craft dividend", detail: "Reinvest saved hours into feel & feedback." },
+  { step: "03", title: "Working physics", detail: "Motion & states running in real code." },
+  { step: "04", title: "Distinct software", detail: "Perceived reliability & peak-end memory." },
 ];
 
-const BUSINESS_METRICS = [
+const REEL_FRAMES = [
   {
-    stat: "400ms",
-    title: "Perceived Performance",
-    detail: "Coherent spatial transitions turn background fetches into natural momentum instead of anxious jump cuts.",
+    src: "/lab/images/interfaces/somatic-slices.jpg",
+    tag: "01 · Stepped momentum",
+    caption: "Fluid easing turns waiting into forward motion.",
   },
   {
-    stat: "0×",
-    title: "Double-Click Ambiguity",
-    detail: "Tactile button states, unambiguous progress, and crisp confirmation eliminate hesitation on high-stakes submits.",
+    src: "/lab/images/interfaces/somatic-wave.jpg",
+    tag: "02 · One authored moment",
+    caption: "Restraint makes a single vivid gesture unforgettable.",
   },
   {
-    stat: "Peak-End",
-    title: "Kahneman’s Rule",
-    detail: "People remember the emotional peak and ending — not the average minute. Cold blank resets waste your best moment.",
+    src: "/lab/images/interfaces/somatic-ribbon.jpg",
+    tag: "03 · Zero translation tax",
+    caption: "Ship the real kinetic code, not a video attached to Jira.",
   },
 ];
 
-// Interactive Canvas 3D Bioluminescent Particle Sphere (Auros signature!)
-function AurosParticleSphere() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const pointerRef = useRef({ x: 0, y: 0 });
+const STUDIO_TABS = [
+  {
+    id: "flywheel",
+    label: "Craft Dividend",
+    icon: Sparkles,
+    image: "/lab/images/interfaces/somatic-chrome.jpg",
+  },
+  {
+    id: "paradox",
+    label: "Showcase Paradox",
+    icon: MoveHorizontal,
+    image: "/lab/images/interfaces/somatic-cards.jpg",
+  },
+  {
+    id: "tax",
+    label: "Translation Tax",
+    icon: SlidersHorizontal,
+    image: "/lab/images/interfaces/somatic-prism.jpg",
+  },
+  {
+    id: "peakend",
+    label: "Peak-End Studio",
+    icon: Zap,
+    image: "/lab/images/interfaces/somatic-key.jpg",
+  },
+] as const;
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+type StudioTabId = (typeof STUDIO_TABS)[number]["id"];
 
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const size = 340;
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    ctx.scale(dpr, dpr);
+const FAQ_ITEMS = [
+  {
+    q: "Won't investing in motion slow our engineers down?",
+    a: "It used to, because of the translation tax — designers handed over static screens and video clips, burning up to 40 hours per component. Today designers can prototype the exact physics and spring curves in running code and hand over a working pull request.",
+  },
+  {
+    q: "Isn't polish just surface decoration for marketing sites?",
+    a: "No. Coherent spatial transitions mask latency (perceived performance), tactile button states eliminate double-click ambiguity on destructive or financial actions, and Kahneman's Peak-End Rule shows users remember how the ending felt.",
+  },
+  {
+    q: "What about accessibility and reduced motion?",
+    a: "Good motion respects every user. Every transition here honors prefers-reduced-motion: reduce, swaps continuous loops for crisp static states, and gives visible pause controls on persistent animation.",
+  },
+  {
+    q: "How do we escape the shadcn gravity well next week?",
+    a: "Pick one high-stakes flow — a submit confirmation, a primary state switch, or a loading handoff. Instead of pouring the saved sprint hours into two more tickets, reinvest them into making that single moment feel unmistakable.",
+  },
+];
 
-    // Fibonacci sphere points
-    const count = 260;
-    const pts: Array<{ x: number; y: number; z: number; tint: boolean }> = [];
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < count; i++) {
-      const y = 1 - (i / (count - 1)) * 2;
-      const r = Math.sqrt(1 - y * y);
-      const theta = golden * i;
-      pts.push({
-        x: Math.cos(theta) * r,
-        y,
-        z: Math.sin(theta) * r,
-        tint: i % 5 === 0,
-      });
+// Tiny Web Audio tactile sound synthesizer (pure browser API, zero audio files)
+function playTactileClick(enabled: boolean, kind: "press" | "confirm") {
+  if (!enabled || typeof window === "undefined") return;
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    const now = ctx.currentTime;
+    if (kind === "press") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.045);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.start(now);
+      osc.stop(now + 0.06);
+    } else {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.08);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now);
+      osc.stop(now + 0.25);
     }
+    window.setTimeout(() => ctx.close().catch(() => {}), 350);
+  } catch {
+    // Silent fallback if browser blocks Web Audio
+  }
+}
 
-    let raf = 0;
-    let t = 0;
-    const render = () => {
-      ctx.clearRect(0, 0, size, size);
-      const cx = size / 2;
-      const cy = size / 2;
-      const radius = 122;
-      const rotY = t * 0.006 + pointerRef.current.x * 0.6;
-      const rotX = 0.25 + pointerRef.current.y * 0.45;
-      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-
-      const projected = pts
-        .map((p) => {
-          const x1 = p.x * cosY - p.z * sinY;
-          const z1 = p.z * cosY + p.x * sinY;
-          const y2 = p.y * cosX - z1 * sinX;
-          const z2 = z1 * cosX + p.y * sinX;
-          const scale = (z2 + 2.4) / 3.4;
-          return {
-            sx: cx + x1 * radius,
-            sy: cy + y2 * radius,
-            z: z2,
-            scale,
-            tint: p.tint,
-          };
-        })
-        .sort((a, b) => a.z - b.z);
-
-      for (const pt of projected) {
-        const alpha = 0.14 + Math.max(0, (pt.z + 1) / 2) * 0.82;
-        const r = 1.1 + pt.scale * 2.1;
-        ctx.beginPath();
-        ctx.arc(pt.sx, pt.sy, r, 0, Math.PI * 2);
-        ctx.fillStyle = pt.tint
-          ? `rgba(253, 233, 255, ${alpha})`
-          : `rgba(203, 255, 252, ${alpha})`;
-        ctx.fill();
-      }
-
-      if (!mq.matches) {
-        t += 1;
-        raf = requestAnimationFrame(render);
-      }
-    };
-
-    render();
-    return () => cancelAnimationFrame(raf);
-  }, []);
+function SomaticStageTile({
+  tile,
+  scrollYProgress,
+  index,
+}: {
+  tile: (typeof GALLERY_TILES)[number];
+  scrollYProgress: ReturnType<typeof useScroll>["scrollYProgress"];
+  index: number;
+}) {
+  // Dramatic spatial fly-out choreography as user scrolls through the pinned stage
+  const x = useTransform(
+    scrollYProgress,
+    [0, 0.45, 0.85, 1],
+    [`${tile.x0}vw`, `${tile.x1 * 0.82}vw`, `${tile.x1}vw`, `${tile.x1 * 1.08}vw`]
+  );
+  const y = useTransform(
+    scrollYProgress,
+    [0, 0.45, 0.85, 1],
+    [`${tile.y0}vh`, `${tile.y1 * 0.78}vh`, `${tile.y1}vh`, `${tile.y1 * 1.08}vh`]
+  );
+  const scale = useTransform(
+    scrollYProgress,
+    [0, 0.35, 0.75, 1],
+    [index < 4 ? 0.96 : 0.82, 1.08, 0.88, 0.76]
+  );
+  const opacity = useTransform(scrollYProgress, [0, 0.15, 0.75, 1], [0.95, 1, 0.82, 0.55]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      style={{ width: 340, height: 340, maxWidth: "100%" }}
-      onPointerMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        pointerRef.current = {
-          x: (e.clientX - r.left) / r.width - 0.5,
-          y: (e.clientY - r.top) / r.height - 0.5,
-        };
+    <motion.div
+      style={{
+        x,
+        y,
+        scale,
+        opacity,
+        width: tile.w,
+        aspectRatio: tile.ratio,
       }}
-      onPointerLeave={() => {
-        pointerRef.current = { x: 0, y: 0 };
-      }}
-      aria-label="Interactive 3D bioluminescent particle sphere"
-    />
+      className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[1]"
+    >
+      <div
+        className="somatic-bob relative h-full w-full overflow-hidden bg-[#d8d8d5]"
+        style={
+          {
+            "--bd": tile.dur,
+            "--bl": tile.delay,
+          } as React.CSSProperties
+        }
+      >
+        <img
+          src={tile.src}
+          alt={tile.alt}
+          loading="eager"
+          className="h-full w-full object-cover"
+        />
+      </div>
+    </motion.div>
   );
 }
 
-const EASE = [0.19, 1, 0.22, 1] as const;
-
 export default function InterfacesExplainer() {
-  const heroRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLElement>(null);
+  const [pageProgress, setPageProgress] = useState(0);
+  const [activeTab, setActiveTab] = useState<StudioTabId>("flywheel");
   const [reinvest, setReinvest] = useState<"bland" | "craft">("craft");
+  const [curtain, setCurtain] = useState(56);
   const [handoffHours, setHandoffHours] = useState(10);
   const [feedbackDemo, setFeedbackDemo] = useState<"flat" | "tactile">("tactile");
   const [submitPhase, setSubmitPhase] = useState<"idle" | "sending" | "done">("idle");
+  const [burstKey, setBurstKey] = useState(0);
+  const [soundOn, setSoundOn] = useState(true);
+  const [reelIdx, setReelIdx] = useState(0);
+  const [reelPlaying, setReelPlaying] = useState(true);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [navOverDark, setNavOverDark] = useState(false);
 
   const { scrollYProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"],
+    target: trackRef,
+    offset: ["start start", "end end"],
   });
-  const sweepX = useTransform(scrollYProgress, [0, 1], [0, -90]);
 
-  const steps = reinvest === "bland" ? FLYWHEEL_BLAND : FLYWHEEL_CRAFT;
-  const savedPct = Math.round(((40 - handoffHours) / 40) * 100);
+  // 3 Morphing Stage Headlines synced to the 300vh sticky track
+  const h0Opacity = useTransform(scrollYProgress, [0, 0.24, 0.34], [1, 1, 0]);
+  const h0Y = useTransform(scrollYProgress, [0, 0.34], [0, -34]);
+  const h1Opacity = useTransform(scrollYProgress, [0.28, 0.38, 0.56, 0.66], [0, 1, 1, 0]);
+  const h1Y = useTransform(scrollYProgress, [0.28, 0.38, 0.66], [30, 0, -30]);
+  const h2Opacity = useTransform(scrollYProgress, [0.62, 0.72, 1], [0, 1, 1]);
+  const h2Y = useTransform(scrollYProgress, [0.62, 0.72], [32, 0]);
+  const playerScale = useTransform(scrollYProgress, [0.62, 0.82], [0.84, 1]);
+  const playerOpacity = useTransform(scrollYProgress, [0.6, 0.74], [0, 1]);
+  const cueOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = Math.max(1, doc.scrollHeight - window.innerHeight);
+      setPageProgress(Math.max(0, Math.min(1, window.scrollY / total)));
+      const studio = document.getElementById("shifts");
+      if (studio) {
+        const r = studio.getBoundingClientRect();
+        setNavOverDark(r.top < 90 && r.bottom > 60);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!reelPlaying) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mq.matches) return;
+    const id = window.setInterval(() => {
+      setReelIdx((i) => (i + 1) % REEL_FRAMES.length);
+    }, 3600);
+    return () => window.clearInterval(id);
+  }, [reelPlaying]);
+
+  const navFill = (start: number, end: number) =>
+    Math.max(0, Math.min(1, (pageProgress - start) / (end - start)));
 
   const handleSubmitDemo = () => {
     if (feedbackDemo === "flat") {
@@ -172,309 +373,780 @@ export default function InterfacesExplainer() {
       setSubmitPhase("idle");
       return;
     }
+    playTactileClick(soundOn, "press");
     setSubmitPhase("sending");
-    window.setTimeout(() => setSubmitPhase("done"), 620);
+    window.setTimeout(() => {
+      setSubmitPhase("done");
+      setBurstKey((k) => k + 1);
+      playTactileClick(soundOn, "confirm");
+    }, 560);
   };
+
+  const savedPct = Math.round(((40 - handoffHours) / 40) * 100);
+  const steps = reinvest === "bland" ? FLYWHEEL_BLAND : FLYWHEEL_CRAFT;
+  const activeTabObj = STUDIO_TABS.find((t) => t.id === activeTab)!;
+  const reel = REEL_FRAMES[reelIdx];
 
   return (
     <div
-      className="min-h-screen overflow-x-clip pb-28 text-white"
+      className="min-h-screen overflow-x-clip pb-28"
       style={{
-        backgroundColor: "#012624",
-        fontFamily: "'DM Sans', 'Inter', system-ui, sans-serif",
+        backgroundColor: "#E6E6E4",
+        color: "#2C222B",
+        fontFamily: "'Instrument Sans', 'Inter', system-ui, sans-serif",
       }}
     >
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#011d1c]/88 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1360px] items-center justify-between px-6 py-4">
-          <span className="text-[12px] font-medium uppercase tracking-[0.14em] text-[#edfffe]">
-            When Interfaces Get Interesting
-          </span>
-          <span className="text-[12px] text-[#bbc7c6]">Dec 8, 2026</span>
-        </div>
-      </header>
+      {/* Inline Keyframes for gentle Somatic tile bobbing */}
+      <style>{`
+        @keyframes somaticBob {
+          0% { transform: translate3d(0, -6px, 0) rotate(-0.5deg); }
+          100% { transform: translate3d(0, 6px, 0) rotate(0.5deg); }
+        }
+        .somatic-bob {
+          animation: somaticBob var(--bd, 7s) ease-in-out var(--bl, 0s) infinite alternate;
+          will-change: transform;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .somatic-bob { animation: none; }
+        }
+      `}</style>
 
-      {/* Hero — Auros underwater teal + interactive 3D particle sphere */}
-      <section ref={heroRef} className="relative overflow-hidden border-b border-white/10 bg-[#011d1c]">
-        <div className="mx-auto grid max-w-[1360px] gap-12 px-6 py-16 lg:grid-cols-12 lg:items-center sm:py-24">
-          <div className="lg:col-span-7">
-            <motion.h1
-              initial={{ opacity: 0, y: 28 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.9, ease: EASE }}
-              className="text-[clamp(3.3rem,8.4vw,6.8rem)] font-medium leading-[0.94] tracking-[-0.045em] text-white"
-            >
-              Buy back
-              <br />
-              craft.{" "}
-              <span className="text-[#cbfffc]">Phase 2</span>
-              <br />
-              is here.
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.14, ease: EASE }}
-              className="mt-8 max-w-xl text-[18px] leading-[1.55] text-[#bbc7c6]"
-            >
-              AI crushed the cost of scaffolding UI — yet production software looks more sterile
-              than ever. Escape the <strong className="text-white">shadcn gravity well</strong>.
-            </motion.p>
+      {/* Fixed Coral Organic Brand Mark (Somatic signature) */}
+      <a
+        href="#stage"
+        aria-label="Phase 2 — back to top"
+        className="fixed left-5 top-4 z-50 hidden sm:inline-flex items-center gap-2.5"
+      >
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6F61] text-[#FFFAF0]">
+          <Sparkles className="h-4 w-4" />
+        </span>
+        <span
+          className={`text-[15px] font-bold tracking-[-0.03em] transition-colors ${
+            navOverDark ? "text-[#FFFAF0]" : "text-[#2C222B]"
+          }`}
+        >
+          Phase 2
+        </span>
+      </a>
+
+      {/* Floating Scroll-Fill Progress Pill Navigation (Somatic signature!) */}
+      <nav
+        aria-label="Section progress"
+        className="fixed left-1/2 top-4 z-50 -translate-x-1/2 flex items-center gap-1.5 rounded-[18px] bg-white p-1.5 text-[12px] font-medium whitespace-nowrap transition-shadow duration-300"
+        style={{
+          fontFamily: "'Inter', system-ui, sans-serif",
+          boxShadow: navOverDark
+            ? "0 0 26px rgba(255,111,97,0.58), 0 8px 20px rgba(0,0,0,0.32)"
+            : "0 7px 16px rgba(0,0,0,0.14)",
+        }}
+      >
+        {[
+          { href: "#stage", label: "Stage", a: 0, b: 0.36 },
+          { href: "#shifts", label: "Four Shifts", a: 0.36, b: 0.64 },
+          { href: "#case", label: "Business Case", a: 0.64, b: 0.84 },
+          { href: "#faq", label: "FAQ", a: 0.84, b: 1 },
+        ].map((chip) => (
+          <a
+            key={chip.href}
+            href={chip.href}
+            className="relative hidden sm:flex h-[32px] items-center justify-center overflow-hidden rounded-[12px] bg-[#EEEEEE] px-3.5 text-[#2C222B]"
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 origin-left bg-[#C6C6C4]"
+              style={{ transform: `scaleX(${navFill(chip.a, chip.b)})` }}
+            />
+            <span className="relative z-10">{chip.label}</span>
+          </a>
+        ))}
+        <a
+          href="https://jeremyjo.substack.com/p/ai-is-here-so-when-do-interfaces"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-[32px] items-center justify-center rounded-[12px] bg-[#FF6F61] px-4 text-white font-semibold hover:bg-[#ff5a4a] transition-colors"
+        >
+          Read Essay
+        </a>
+      </nav>
+
+      {/* SECTION 1: Pinned 100svh 3D Gallery Stage + Morphing Headlines + Live Reel */}
+      <section ref={trackRef} id="stage" className="relative h-[290vh]">
+        <div className="sticky top-0 flex h-[100svh] w-full flex-col items-center justify-center overflow-hidden px-5">
+          {/* 8 Floating Bespoke Nano Banana Studio Art Tiles */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {GALLERY_TILES.map((tile, i) => (
+              <SomaticStageTile
+                key={tile.src}
+                tile={tile}
+                scrollYProgress={scrollYProgress}
+                index={i}
+              />
+            ))}
           </div>
 
+          {/* Beat 1 Headline */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1.0, delay: 0.1, ease: EASE }}
-            className="lg:col-span-5 flex flex-col items-center justify-center"
+            style={{ opacity: h0Opacity, y: h0Y }}
+            className="relative z-10 text-center max-w-[920px] px-4 py-3 rounded-[16px] bg-[#E6E6E4]/65 backdrop-blur-[6px]"
           >
-            <AurosParticleSphere />
-            <span className="mt-2 text-[11px] uppercase tracking-[0.14em] text-[#707777]">
-              Move cursor across orb
-            </span>
+            <h1 className="text-[clamp(2.8rem,7.2vw,5.6rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-[#2C222B]">
+              Buy back craft.
+              <br />
+              <span className="text-[#FF6F61]">Phase 2</span> is here.
+            </h1>
+            <p className="mx-auto mt-4 max-w-[46ch] text-[16px] sm:text-[18px] font-medium text-[#2C222B]/80">
+              AI crushed the cost of scaffolding UI. Scroll through the gallery to see where the saved time should actually go.
+            </p>
           </motion.div>
-        </div>
 
-        {/* Sweeping kinetic horizontal display ribbon */}
-        <div className="border-t border-white/10 py-5 overflow-hidden whitespace-nowrap select-none">
-          <motion.p
-            style={{ x: sweepX }}
-            className="text-[clamp(2rem,4.8vw,3.6rem)] font-medium tracking-[-0.04em] text-white/12"
+          {/* Beat 2 Headline */}
+          <motion.div
+            style={{ opacity: h1Opacity, y: h1Y }}
+            className="pointer-events-none absolute z-10 text-center max-w-[900px] px-6 py-4 rounded-[16px] bg-[#E6E6E4]/72 backdrop-blur-[6px]"
           >
-            Speed without craft accelerates commoditization · Speed without craft accelerates commoditization
-          </motion.p>
+            <h2 className="text-[clamp(2.3rem,5.8vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-[#2C222B]">
+              The faster we build,
+              <br />
+              the more uniform it looks.
+            </h2>
+          </motion.div>
+
+          {/* Beat 3: Centered 16:9 Live Motion Reel Frame */}
+          <motion.div
+            style={{ opacity: playerOpacity, scale: playerScale }}
+            className="absolute z-20 flex w-[min(92vw,880px)] flex-col items-center gap-5"
+          >
+            <motion.h2
+              style={{ y: h2Y, opacity: h2Opacity }}
+              className="text-center text-[clamp(1.8rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-[#2C222B] bg-[#E6E6E4]/85 px-4 py-1"
+            >
+              Escape the shadcn gravity well.
+            </motion.h2>
+
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#1C1C1F] shadow-[0_28px_70px_rgba(44,34,43,0.28)]">
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={reel.src}
+                  src={reel.src}
+                  alt={reel.tag}
+                  initial={{ opacity: 0.2, scale: 1.06 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0.2, scale: 0.98 }}
+                  transition={{ duration: 0.65, ease: EASE }}
+                  className="h-full w-full object-cover"
+                />
+              </AnimatePresence>
+
+              {/* Subtle Bottom Caption & Reel Controls */}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C1C1F]/90 via-[#1C1C1F]/50 to-transparent p-5 sm:p-7 flex flex-wrap items-end justify-between gap-4 text-[#FFFAF0]">
+                <div>
+                  <p
+                    className="text-[11px] uppercase tracking-[0.12em] text-[#FF6F61]"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    {reel.tag}
+                  </p>
+                  <p className="mt-1 text-[17px] sm:text-[21px] font-semibold tracking-[-0.02em]">
+                    {reel.caption}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 pointer-events-auto">
+                  {REEL_FRAMES.map((f, i) => (
+                    <button
+                      key={f.tag}
+                      type="button"
+                      onClick={() => setReelIdx(i)}
+                      aria-label={`Show reel frame ${i + 1}`}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                        i === reelIdx ? "w-7 bg-[#FF6F61]" : "w-2 bg-white/45 hover:bg-white"
+                      }`}
+                    />
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setReelPlaying((p) => !p)}
+                    aria-label={reelPlaying ? "Pause reel" : "Play reel"}
+                    className="ml-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6F61] text-white cursor-pointer hover:scale-105 transition-transform"
+                  >
+                    {reelPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Subtle Mouse Scroll Cue */}
+          <motion.div
+            style={{ opacity: cueOpacity }}
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-[#2C222B]/65"
+          >
+            <div className="h-8 w-5 rounded-full border-[1.5px] border-[#2C222B]/50 flex justify-center pt-1.5">
+              <motion.span
+                animate={{ y: [0, 8, 0] }}
+                transition={{ repeat: Infinity, duration: 1.6, ease: "easeInOut" }}
+                className="h-1.5 w-1 rounded-full bg-[#FF6F61]"
+              />
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Commoditization Flywheel vs Craft Dividend */}
-      <section className="mx-auto max-w-[1360px] px-6 py-24">
-        <div className="mb-12 flex flex-wrap items-end justify-between gap-5">
-          <h2 className="text-[clamp(2.2rem,5vw,3.8rem)] font-medium leading-[1.02] tracking-[-0.04em]">
-            Where does the saved time go?
+      {/* SECTION 2: Obsidian Studio Showcase ("Built to feel alive" — Somatic dark pin band) */}
+      <section id="shifts" className="w-full bg-[#1C1C1F] text-[#FFFAF0] px-5 sm:px-10 py-24 sm:py-32">
+        <div className="mx-auto max-w-[1280px]">
+          <div className="flex flex-wrap items-end justify-between gap-6 mb-14">
+            <h2 className="text-[clamp(2.4rem,5.6vw,4.5rem)] font-semibold leading-[1.02] tracking-[-0.04em]">
+              Built with feel in mind.
+            </h2>
+            <p className="max-w-[44ch] text-[16px] text-[#b4b4b4]">
+              Pick any of the four shifts from the essay to test the live interactive studio on the right.
+            </p>
+          </div>
+
+          <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left Somatic Tab Rail */}
+            <div className="lg:col-span-4 flex flex-col gap-2">
+              {STUDIO_TABS.map((tab, i) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`group flex items-center justify-between gap-4 rounded-[16px] px-5 py-5 text-left transition-all cursor-pointer ${
+                      active
+                        ? "bg-[#2C222B] text-[#FFFAF0] ring-1 ring-[#FF6F61]/60"
+                        : "bg-[#28282C]/60 text-[#b4b4b4] hover:bg-[#28282C] hover:text-white"
+                    }`}
+                  >
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-[10px] transition-colors ${
+                          active ? "bg-[#FF6F61] text-white" : "bg-white/8 text-[#b4b4b4]"
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p
+                          className="text-[11px] uppercase tracking-[0.1em] opacity-60"
+                          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                        >
+                          0{i + 1}
+                        </p>
+                        <p className="text-[17px] font-semibold tracking-[-0.015em]">
+                          {tab.label}
+                        </p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+
+              {/* Small Ambient Art Thumbnail matching active tab */}
+              <div className="mt-auto hidden lg:block overflow-hidden rounded-[16px] bg-[#28282C] aspect-[16/10] relative">
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={activeTabObj.image}
+                    src={activeTabObj.image}
+                    alt=""
+                    initial={{ opacity: 0, scale: 1.05 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.4 }}
+                    className="h-full w-full object-cover"
+                  />
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Right Interactive Studio Canvas */}
+            <div className="lg:col-span-8 rounded-[24px] bg-[#28282C] p-6 sm:p-10 flex flex-col justify-between min-h-[430px]">
+              <AnimatePresence mode="wait">
+                {activeTab === "flywheel" && (
+                  <motion.div
+                    key="flywheel"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                    className="space-y-8"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h3 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]">
+                          Where does saved time go?
+                        </h3>
+                        <p className="mt-1.5 text-[15px] text-[#b4b4b4]">
+                          Speed without craft simply accelerates commoditization.
+                        </p>
+                      </div>
+                      <div className="inline-flex rounded-[12px] bg-[#1C1C1F] p-1 text-[13px]">
+                        {(["bland", "craft"] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setReinvest(m)}
+                            className={`rounded-[9px] px-4 py-2 font-semibold transition-colors cursor-pointer ${
+                              reinvest === m
+                                ? m === "craft"
+                                  ? "bg-[#FF6F61] text-white"
+                                  : "bg-[#36363b] text-white"
+                                : "text-[#b0b0b0]"
+                            }`}
+                          >
+                            {m === "bland" ? "Volume trap" : "Craft dividend"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      {steps.map((s) => (
+                        <div
+                          key={s.step}
+                          className={`rounded-[16px] p-5 transition-colors ${
+                            reinvest === "craft"
+                              ? "bg-[#2C222B] border border-[#FF6F61]/35"
+                              : "bg-[#1C1C1F] border border-white/8"
+                          }`}
+                        >
+                          <span
+                            className={`text-[11px] font-medium ${
+                              reinvest === "craft" ? "text-[#FF6F61]" : "text-[#8e8e93]"
+                            }`}
+                            style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                          >
+                            {s.step}
+                          </span>
+                          <p className="mt-2 text-[21px] font-semibold tracking-[-0.02em]">
+                            {s.title}
+                          </p>
+                          <p className="mt-1 text-[14px] text-[#b4b4b4]">{s.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeTab === "paradox" && (
+                  <motion.div
+                    key="paradox"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                    className="space-y-6"
+                  >
+                    <div>
+                      <h3 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]">
+                        Drag to peel back sterile UI.
+                      </h3>
+                      <p className="mt-1.5 text-[15px] text-[#b4b4b4]">
+                        We bookmark tactile craft by the thousands, then ship flat slate-gray defaults.
+                      </p>
+                    </div>
+
+                    {/* Interactive Before/After Curtain */}
+                    <div className="relative h-[260px] w-full overflow-hidden rounded-[18px] bg-[#1C1C1F] select-none">
+                      {/* Right Underneath: Tactile Craft */}
+                      <img
+                        src="/lab/images/interfaces/somatic-cards.jpg"
+                        alt="Tactile coral and cream card craft"
+                        className="absolute inset-0 h-full w-full object-cover"
+                      />
+                      <span className="absolute right-4 top-4 rounded-full bg-[#FF6F61] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-white">
+                        What we bookmark
+                      </span>
+
+                      {/* Left Clipped Layer: Sterile Default Enterprise Card */}
+                      <div
+                        className="absolute inset-y-0 left-0 overflow-hidden bg-[#2b2e33] border-r-2 border-[#FF6F61]"
+                        style={{ width: `${curtain}%` }}
+                      >
+                        <div className="flex h-full w-[min(680px,80vw)] flex-col justify-between p-6 text-[#9ea3aa]">
+                          <span className="w-fit rounded bg-[#3b3f47] px-2.5 py-1 text-[11px] uppercase tracking-[0.06em]">
+                            What we ship
+                          </span>
+                          <div className="space-y-3 max-w-[300px]">
+                            <div className="h-4 w-3/4 rounded bg-[#3f444c]" />
+                            <div className="h-3 w-full rounded bg-[#373b42]" />
+                            <div className="h-3 w-5/6 rounded bg-[#373b42]" />
+                            <div className="mt-4 inline-block rounded border border-[#4a4f58] px-4 py-1.5 text-[12px]">
+                              Submit
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Range Scrubber */}
+                      <input
+                        type="range"
+                        min={12}
+                        max={88}
+                        value={curtain}
+                        onChange={(e) => setCurtain(Number(e.target.value))}
+                        aria-label="Drag curtain to compare sterile UI and tactile craft"
+                        className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0 z-20"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#FF6F61] text-white shadow-lg"
+                        style={{ left: `${curtain}%` }}
+                      >
+                        <MoveHorizontal className="h-4 w-4" />
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeTab === "tax" && (
+                  <motion.div
+                    key="tax"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                    className="space-y-8"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-4">
+                      <div>
+                        <h3 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]">
+                          Collapse the translation tax.
+                        </h3>
+                        <p className="mt-1.5 text-[15px] text-[#b4b4b4]">
+                          Hand engineers running physics instead of Jira video attachments.
+                        </p>
+                      </div>
+                      <span className="text-[44px] font-semibold leading-none tracking-[-0.04em] text-[#FF6F61] tabular-nums">
+                        {savedPct}%
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {[
+                        { label: "Static Figma frames", base: 100 },
+                        { label: "Screen-recorded video in Jira", base: 86 },
+                        { label: "Guessing cubic-bezier in CSS", base: 94 },
+                        { label: "Review ping-pong meetings", base: 78 },
+                      ].map((row) => (
+                        <div key={row.label} className="space-y-1.5">
+                          <div className="flex justify-between text-[13px] text-[#d4d4d4]">
+                            <span>{row.label}</span>
+                            <span className="tabular-nums opacity-65">
+                              {Math.max(1, Math.round((row.base / 100) * handoffHours * 0.35))}h
+                            </span>
+                          </div>
+                          <div className="h-3 w-full overflow-hidden rounded-full bg-[#1C1C1F]">
+                            <motion.div
+                              animate={{ width: `${Math.max(6, (row.base * handoffHours) / 40)}%` }}
+                              transition={{ type: "spring", stiffness: 280, damping: 30 }}
+                              className="h-full rounded-full"
+                              style={{
+                                backgroundColor: handoffHours <= 14 ? "#FF6F61" : "#6e6e73",
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-[13px] text-[#b4b4b4] mb-2">
+                        <span>Hours lost per micro-interaction</span>
+                        <span className="text-white font-semibold tabular-nums">{handoffHours} hrs</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={4}
+                        max={40}
+                        value={handoffHours}
+                        onChange={(e) => setHandoffHours(Number(e.target.value))}
+                        className="w-full accent-[#FF6F61] cursor-pointer"
+                      />
+                    </div>
+                  </motion.div>
+                )}
+
+                {activeTab === "peakend" && (
+                  <motion.div
+                    key="peakend"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -12 }}
+                    transition={{ duration: 0.35, ease: EASE }}
+                    className="flex flex-col justify-between gap-8 h-full"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <h3 className="text-[28px] sm:text-[34px] font-semibold tracking-[-0.03em]">
+                          Peak-End Submit Studio
+                        </h3>
+                        <p className="mt-1.5 text-[15px] text-[#b4b4b4]">
+                          {feedbackDemo === "flat"
+                            ? "Flat jump cut: did it register? Should I click again?"
+                            : "Spring press, live momentum, particle burst & optional Web Audio chime."}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSoundOn((s) => !s)}
+                          aria-label={soundOn ? "Mute tactile audio" : "Enable tactile audio"}
+                          className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#1C1C1F] text-[#FFFAF0] hover:bg-[#36363b] cursor-pointer"
+                        >
+                          {soundOn ? <Volume2 className="h-4 w-4 text-[#FF6F61]" /> : <VolumeX className="h-4 w-4 opacity-50" />}
+                        </button>
+                        <div className="inline-flex rounded-[10px] bg-[#1C1C1F] p-1 text-[12px]">
+                          {(["flat", "tactile"] as const).map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => {
+                                setFeedbackDemo(m);
+                                setSubmitPhase("idle");
+                              }}
+                              className={`rounded-[7px] px-3 py-1.5 capitalize cursor-pointer font-medium ${
+                                feedbackDemo === m ? "bg-[#FF6F61] text-white" : "text-[#b0b0b0]"
+                              }`}
+                            >
+                              {m}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="relative flex min-h-[200px] items-center justify-center rounded-[18px] bg-[#1C1C1F] overflow-hidden">
+                      {/* Radial Particle Burst on Tactile Confirm */}
+                      {feedbackDemo === "tactile" && burstKey > 0 && submitPhase === "done" && (
+                        <div key={burstKey} aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                          {Array.from({ length: 12 }).map((_, i) => {
+                            const angle = (i / 12) * Math.PI * 2;
+                            return (
+                              <motion.span
+                                key={i}
+                                initial={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+                                animate={{
+                                  x: Math.cos(angle) * 96,
+                                  y: Math.sin(angle) * 68,
+                                  scale: 0,
+                                  opacity: 0,
+                                }}
+                                transition={{ duration: 0.65, ease: EASE }}
+                                className="absolute h-2.5 w-2.5 rounded-full"
+                                style={{
+                                  backgroundColor: i % 2 === 0 ? "#FF6F61" : "#FFFAF0",
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <motion.button
+                        type="button"
+                        onClick={handleSubmitDemo}
+                        whileTap={feedbackDemo === "tactile" ? { scale: 0.92 } : undefined}
+                        transition={{ type: "spring", stiffness: 520, damping: 26 }}
+                        className="relative overflow-hidden rounded-[14px] px-9 py-4 text-[15px] font-semibold cursor-pointer min-w-[260px]"
+                        style={{
+                          backgroundColor:
+                            feedbackDemo === "flat"
+                              ? "#36363b"
+                              : submitPhase === "done"
+                              ? "#FFFAF0"
+                              : "#FF6F61",
+                          color:
+                            feedbackDemo === "flat"
+                              ? "#d4d4d4"
+                              : submitPhase === "done"
+                              ? "#2C222B"
+                              : "#FFFFFF",
+                        }}
+                      >
+                        {feedbackDemo === "tactile" && submitPhase === "sending" && (
+                          <motion.span
+                            initial={{ x: "-100%" }}
+                            animate={{ x: "0%" }}
+                            transition={{ duration: 0.55, ease: "easeOut" }}
+                            className="absolute inset-0 bg-[#2C222B]/35"
+                          />
+                        )}
+                        <span className="relative z-10">
+                          {submitPhase === "idle"
+                            ? "Submit Purchase Order"
+                            : submitPhase === "sending"
+                            ? "Confirming order…"
+                            : feedbackDemo === "tactile"
+                            ? "Order #PO-4918 Confirmed ✓"
+                            : "Done"}
+                        </span>
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: Business Case Contrast Split (Cream vs. Coral — Somatic pricing rhythm) */}
+      <section id="case" className="w-full px-5 sm:px-10 py-24 sm:py-32">
+        <div className="mx-auto max-w-[1180px]">
+          <h2 className="max-w-[16ch] text-[clamp(2.4rem,5.5vw,4.4rem)] font-semibold leading-[1.03] tracking-[-0.04em] text-[#2C222B]">
+            Reinvest AI speed. Raise the ceiling.
           </h2>
-          <div className="inline-flex rounded-[6px] border border-white/15 bg-[#011d1c] p-1 text-[13px]">
-            {(["bland", "craft"] as const).map((m) => {
-              const active = reinvest === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setReinvest(m)}
-                  className={`relative rounded-[4px] px-5 py-2 font-medium transition-colors cursor-pointer ${
-                    active ? (m === "craft" ? "text-[#011d1c]" : "text-white") : "text-[#bbc7c6]"
-                  }`}
+
+          <div className="mt-14 grid gap-6 md:grid-cols-2">
+            <div className="rounded-[24px] bg-[#FFFAF0] p-9 sm:p-11 flex flex-col justify-between min-h-[340px]">
+              <div>
+                <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#2C222B]/55">
+                  The default trap
+                </p>
+                <h3 className="mt-3 text-[34px] font-semibold tracking-[-0.03em] text-[#2C222B]">
+                  Volume only
+                </h3>
+                <ul className="mt-6 space-y-3 text-[16px] text-[#2C222B]/78">
+                  <li>— Slate-gray component soup with zero personality</li>
+                  <li>— Instant jump cuts that hide latency awkwardly</li>
+                  <li>— Double-click hesitation on high-stakes forms</li>
+                  <li>— Faster shipping of forgettable features</li>
+                </ul>
+              </div>
+              <p className="mt-10 text-[13px] font-medium text-[#2C222B]/55">
+                Same AI tools. Lower ambition.
+              </p>
+            </div>
+
+            <div className="rounded-[24px] bg-[#FF6F61] p-9 sm:p-11 text-[#FFFAF0] flex flex-col justify-between min-h-[340px]">
+              <div>
+                <p className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#FFFAF0]/85">
+                  Phase 2 dividend
+                </p>
+                <h3 className="mt-3 text-[34px] font-semibold tracking-[-0.03em]">
+                  Craft reinvested
+                </h3>
+                <div className="mt-7 grid grid-cols-3 gap-4 border-t border-white/25 pt-6">
+                  <div>
+                    <p className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em]">400ms</p>
+                    <p className="text-[12.5px] text-white/85">Perceived speed</p>
+                  </div>
+                  <div>
+                    <p className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em]">0×</p>
+                    <p className="text-[12.5px] text-white/85">Click doubt</p>
+                  </div>
+                  <div>
+                    <p className="text-[28px] sm:text-[32px] font-semibold tracking-[-0.03em]">Peak</p>
+                    <p className="text-[12.5px] text-white/85">End memory</p>
+                  </div>
+                </div>
+                <p className="mt-6 text-[16px] leading-[1.55] text-white/95">
+                  Designers ship working spring curves and tactile states directly alongside engineering — turning polish into perceived reliability.
+                </p>
+              </div>
+              <div className="mt-8">
+                <a
+                  href="#shifts"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#2C222B] px-5 py-2.5 text-[14px] font-semibold text-[#FFFAF0] hover:bg-black transition-colors"
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="auros-flywheel-pill"
-                      transition={{ type: "spring", stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 rounded-[4px]"
-                      style={{ backgroundColor: m === "craft" ? "#cbfffc" : "#003734" }}
+                  <Layers className="h-4 w-4" />
+                  <span>Replay the studio</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: Bespoke Art Study Strip (all 8 Nano Banana visuals) */}
+      <section className="w-full py-10 overflow-x-auto">
+        <div className="flex gap-4 px-5 sm:px-10 min-w-max">
+          {GALLERY_TILES.map((t) => (
+            <figure key={t.label} className="w-[240px] sm:w-[270px] shrink-0 group">
+              <div className="aspect-[4/3] w-full overflow-hidden bg-[#d8d8d5]">
+                <img
+                  src={t.src}
+                  alt={t.alt}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+                />
+              </div>
+              <figcaption className="mt-2.5 text-[13px] font-semibold tracking-[-0.01em] text-[#2C222B]">
+                {t.label}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 5: FAQ / Field Notes Accordion */}
+      <section id="faq" className="w-full px-5 sm:px-10 py-24 sm:py-28">
+        <div className="mx-auto max-w-[920px]">
+          <h2 className="text-[clamp(2.2rem,5vw,3.6rem)] font-semibold tracking-[-0.04em] text-[#2C222B] mb-10">
+            Frequently pushed back
+          </h2>
+          <div className="divide-y divide-[#2C222B]/15 border-y border-[#2C222B]/15">
+            {FAQ_ITEMS.map((item, i) => {
+              const open = openFaq === i;
+              return (
+                <div key={item.q}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(open ? null : i)}
+                    aria-expanded={open}
+                    className="flex w-full items-center justify-between gap-4 py-6 text-left text-[19px] sm:text-[21px] font-semibold tracking-[-0.02em] text-[#2C222B] cursor-pointer"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 text-[#FF6F61] transition-transform duration-300 ${
+                        open ? "rotate-180" : ""
+                      }`}
                     />
-                  )}
-                  <span className="relative z-10">
-                    {m === "bland" ? "Volume trap" : "Craft dividend"}
-                  </span>
-                </button>
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {open && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.28, ease: EASE }}
+                        className="overflow-hidden"
+                      >
+                        <p className="pb-6 max-w-[66ch] text-[16px] leading-[1.6] text-[#2C222B]/78">
+                          {item.a}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               );
             })}
           </div>
         </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={reinvest}
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -14 }}
-            transition={{ duration: 0.4, ease: EASE }}
-            className="grid gap-4 md:grid-cols-4"
-          >
-            {steps.map((s, i) => (
-              <motion.div
-                key={s.step}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06, duration: 0.45, ease: EASE }}
-                className="rounded-[16px] border border-white/10 p-7 flex flex-col justify-between min-h-[200px]"
-                style={{
-                  backgroundColor: reinvest === "craft" ? "#003734" : "#011d1c",
-                }}
-              >
-                <span className="text-[12px] tracking-[0.14em] text-[#fde9ff] font-medium">
-                  {s.step}
-                </span>
-                <div>
-                  <h3 className="text-[24px] font-medium tracking-[-0.025em] text-white">
-                    {s.title}
-                  </h3>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-[#bbc7c6]">{s.detail}</p>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </AnimatePresence>
       </section>
 
-      {/* Showcase Paradox */}
-      <section className="bg-[#011d1c] border-y border-white/10 py-24">
-        <div className="mx-auto max-w-[1360px] px-6">
-          <h2 className="mb-12 text-[clamp(2.2rem,4.5vw,3.4rem)] font-medium tracking-[-0.04em]">
-            The showcase paradox
+      {/* SECTION 6: Monumental Coral Closing Band */}
+      <footer className="w-full bg-[#FF6F61] text-[#FFFAF0] px-5 sm:px-10 py-24 sm:py-28">
+        <div className="mx-auto max-w-[1180px] flex flex-col md:flex-row md:items-end justify-between gap-10">
+          <h2 className="max-w-[14ch] text-[clamp(2.5rem,6.4vw,5.2rem)] font-semibold leading-[0.98] tracking-[-0.04em]">
+            Make enterprise software feel good again.
           </h2>
-          <div className="rounded-[16px] border border-white/10 overflow-hidden divide-y divide-white/10">
-            <div className="grid grid-cols-2 bg-[#003734] px-6 py-3.5 text-[11px] uppercase tracking-[0.14em] text-[#cbfffc]">
-              <span>What we bookmark (Sandbox)</span>
-              <span>What we ship (Enterprise)</span>
-            </div>
-            {PARADOX_ROWS.map((r, i) => (
-              <motion.div
-                key={r.bookmark}
-                initial={{ opacity: 0, x: -12 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.5 }}
-                transition={{ delay: i * 0.06, duration: 0.45, ease: EASE }}
-                className="grid grid-cols-2 gap-4 bg-[#012624] px-6 py-6 text-[16px]"
-              >
-                <span className="text-white font-medium">{r.bookmark}</span>
-                <span className="text-[#bbc7c6]">{r.ship}</span>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Interactive Translation Tax + Tactile Peak-End Rule */}
-      <section className="mx-auto max-w-[1360px] px-6 py-24 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-[16px] border border-white/10 bg-[#003734] p-8 sm:p-10 flex flex-col justify-between">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#cbfffc]">
-              The hidden culprit
-            </p>
-            <h3 className="mt-3 text-3xl sm:text-4xl font-medium tracking-[-0.03em]">
-              Collapsing the translation tax
-            </h3>
-            <p className="mt-3 text-[15.5px] leading-relaxed text-[#bbc7c6]">
-              Hand engineers running interaction code instead of Jira videos — polish stops losing
-              the sprint-point argument.
-            </p>
-          </div>
-          <div className="mt-10">
-            <div className="flex justify-between items-baseline mb-3">
-              <span className="text-[13px] text-[#bbc7c6]">Hours decoding static specs</span>
-              <span className="text-3xl text-[#fde9ff] font-medium tabular-nums tracking-[-0.03em]">
-                {savedPct}% <span className="text-xs text-[#bbc7c6]">reclaimed</span>
-              </span>
-            </div>
-            <input
-              type="range"
-              min={4}
-              max={40}
-              value={handoffHours}
-              onChange={(e) => setHandoffHours(Number(e.target.value))}
-              className="w-full accent-[#cbfffc] cursor-pointer"
-            />
-          </div>
-        </div>
-
-        <div className="rounded-[16px] border border-white/10 bg-[#003734] p-8 sm:p-10 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[11px] uppercase tracking-[0.14em] text-[#cbfffc]">
-                Peak-End Rule Playground
-              </p>
-              <div className="flex gap-1 text-[12px]">
-                {(["flat", "tactile"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => { setFeedbackDemo(m); setSubmitPhase("idle"); }}
-                    className={`rounded-[6px] px-3 py-1 cursor-pointer capitalize ${
-                      feedbackDemo === m ? "bg-[#cbfffc] text-[#011d1c] font-semibold" : "text-[#bbc7c6]"
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <h3 className="mt-3 text-3xl sm:text-4xl font-medium tracking-[-0.03em]">
-              Feel the difference on submit
-            </h3>
-            <p className="mt-2 text-[14.5px] text-[#bbc7c6]">
-              {feedbackDemo === "flat"
-                ? "Instant jump cut. Did it register? Is it safe to leave?"
-                : "Spring press, live momentum, and unmistakable completion feedback."}
-            </p>
-          </div>
-          <div className="mt-10 flex items-center gap-4">
-            <motion.button
-              type="button"
-              onClick={handleSubmitDemo}
-              whileTap={feedbackDemo === "tactile" ? { scale: 0.94 } : undefined}
-              transition={{ type: "spring", stiffness: 520, damping: 28 }}
-              className="relative overflow-hidden rounded-[6px] px-7 py-3.5 text-[14px] font-semibold cursor-pointer min-w-[230px]"
-              style={{
-                background:
-                  feedbackDemo === "tactile" && submitPhase === "done"
-                    ? "linear-gradient(90deg, rgb(0, 130, 124) 0%, rgb(203, 255, 252) 100%)"
-                    : feedbackDemo === "tactile"
-                    ? "#cbfffc"
-                    : "#1f3c3a",
-                color: feedbackDemo === "tactile" ? "#011d1c" : "#bbc7c6",
-              }}
-            >
-              {feedbackDemo === "tactile" && submitPhase === "sending" && (
-                <motion.span
-                  initial={{ x: "-100%" }}
-                  animate={{ x: "0%" }}
-                  transition={{ duration: 0.6, ease: "easeOut" }}
-                  className="absolute inset-0 bg-[#fde9ff]/45"
-                />
-              )}
-              <span className="relative z-10">
-                {submitPhase === "idle"
-                  ? "Submit Purchase Order"
-                  : submitPhase === "sending"
-                  ? "Confirming order…"
-                  : feedbackDemo === "tactile"
-                  ? "Order #PO-4918 Confirmed ✓"
-                  : "Done"}
-              </span>
-            </motion.button>
-          </div>
-        </div>
-      </section>
-
-      {/* Three Business Metrics */}
-      <section className="mx-auto max-w-[1360px] px-6 pb-16">
-        <div className="grid gap-4 md:grid-cols-3">
-          {BUSINESS_METRICS.map((m) => (
-            <div key={m.title} className="rounded-[16px] border border-white/10 bg-[#011d1c] p-8">
-              <p className="text-[clamp(2.8rem,5vw,4rem)] font-medium tracking-[-0.04em] text-[#fde9ff] leading-none">
-                {m.stat}
-              </p>
-              <h3 className="mt-5 text-[20px] font-medium text-white">{m.title}</h3>
-              <p className="mt-2.5 text-[15px] leading-relaxed text-[#bbc7c6]">{m.detail}</p>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-16 flex flex-wrap items-center justify-between gap-6 border-t border-white/10 pt-10">
-          <p className="max-w-xl text-2xl sm:text-3xl font-medium tracking-[-0.025em] text-[#edfffe]">
-            Phase 2 is here. It is time to make enterprise software feel good again.
-          </p>
           <a
             href="https://jeremyjo.substack.com/p/ai-is-here-so-when-do-interfaces"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-[6px] bg-[#003734] border border-white/15 px-6 py-3.5 text-[13px] font-medium text-[#cbfffc] hover:bg-[#024743] transition-colors"
+            className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#2C222B] px-7 py-4 text-[15px] font-semibold text-[#FFFAF0] hover:bg-black transition-colors"
           >
             <span>Read full essay</span>
             <ArrowUpRight className="h-4 w-4" />
           </a>
         </div>
-      </section>
+      </footer>
     </div>
   );
 }
