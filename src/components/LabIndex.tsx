@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 import {
   ALL_ENTRIES,
   MAIN_SITE_URL,
@@ -13,25 +13,33 @@ function resolveCover(entry: LabEntry, base: string): string {
   return entry.coverImage;
 }
 
-function getFanPose(index: number, total: number, isOpen: boolean) {
+function getFanPose(index: number, total: number, isOpen: boolean, isLive: boolean) {
   const cappedTotal = Math.max(1, total);
-  const spread = cappedTotal === 1 ? 0 : (index / (cappedTotal - 1)) * 2 - 1; // -1 to +1
+  const spread = cappedTotal === 1 ? 0 : (index / (cappedTotal - 1)) * 2 - 1;
   if (!isOpen) {
     return {
       x: spread * 28,
-      y: -12 - Math.abs(Math.sin(index * 1.4)) * 10,
+      y: (isLive ? -20 : -8) - Math.abs(Math.sin(index * 1.4)) * 8,
       rot: spread * 5,
-      scale: 0.9,
+      scale: isLive ? 0.94 : 0.87,
     };
   }
   const maxArcX = total >= 6 ? 78 : 72;
   const maxRot = total >= 6 ? 24 : 22;
   return {
     x: spread * maxArcX,
-    y: -92 + Math.abs(spread) * 26,
+    y: (isLive ? -100 : -84) + Math.abs(spread) * 26,
     rot: spread * maxRot,
-    scale: 1,
+    scale: isLive ? 1.03 : 0.94,
   };
+}
+
+function dateSpanForQuarter(quarter: string): string {
+  if (quarter.startsWith("Q1")) return "Jan – Mar";
+  if (quarter.startsWith("Q2")) return "Apr – Jun";
+  if (quarter.startsWith("Q3")) return "Jul – Sep";
+  if (quarter.startsWith("Q4")) return "Oct – Dec";
+  return "";
 }
 
 interface QuarterFolderProps {
@@ -51,28 +59,20 @@ function QuarterFolder({
 }: QuarterFolderProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const liveCount = entries.filter((e) => e.status === "live").length;
-  // Show up to 5 cards fanned so every quarter stays crisp & balanced
+  // Place live experiments first/prominent inside each folder fan
   const fanEntries = useMemo(() => {
     const live = entries.filter((e) => e.status === "live");
     const rest = entries.filter((e) => e.status !== "live");
     return [...live, ...rest].slice(0, 5);
   }, [entries]);
 
-  const dateSpan =
-    quarter === "Q4 2026"
-      ? "Oct – Dec"
-      : quarter === "Q3 2026"
-      ? "Jul – Sep"
-      : "Apr – Jun";
-
   return (
     <div className="flex flex-col items-center">
       <div
         className={`folio-folder ${isOpen ? "is-open" : ""}`}
         role="group"
-        aria-label={`${quarter} folder with ${entries.length} essays`}
+        aria-label={`${quarter} folder with ${entries.length} essays (${liveCount} live)`}
         onClick={(e) => {
-          // Allow direct clicks on fanned cards to navigate
           if ((e.target as HTMLElement).closest("a.folio-card")) return;
           onToggle();
         }}
@@ -81,12 +81,12 @@ function QuarterFolder({
         <div className="folio-back" aria-hidden="true" />
 
         {fanEntries.map((entry, idx) => {
-          const pose = getFanPose(idx, fanEntries.length, isOpen);
-          const isHovered = isOpen && hoveredIdx === idx;
           const isLive = entry.status === "live";
+          const pose = getFanPose(idx, fanEntries.length, isOpen, isLive);
+          const isHovered = isOpen && hoveredIdx === idx;
           const href = isLive ? `${base}/${entry.slug}` : entry.substackUrl;
           const transform = isHovered
-            ? `translate3d(${pose.x}px, ${pose.y - 24}px, 0) rotate(${pose.rot * 0.45}deg) scale(1.08)`
+            ? `translate3d(${pose.x}px, ${pose.y - 24}px, 0) rotate(${pose.rot * 0.45}deg) scale(1.09)`
             : `translate3d(${pose.x}px, ${pose.y}px, 0) rotate(${pose.rot}deg) scale(${pose.scale})`;
 
           return (
@@ -95,16 +95,18 @@ function QuarterFolder({
               href={href}
               target={isLive ? undefined : "_blank"}
               rel={isLive ? undefined : "noopener noreferrer"}
-              className="folio-card group"
+              className={`folio-card group ${
+                isLive ? "ring-2 ring-white" : "ring-1 ring-black/10"
+              }`}
               style={{
                 transform,
-                zIndex: isHovered ? 30 : idx + 2,
-                opacity: isLive ? 1 : isOpen ? 0.88 : 0.72,
+                zIndex: isHovered ? 30 : isLive ? 8 + (5 - idx) : idx + 2,
+                opacity: isLive ? 1 : isOpen ? 0.72 : 0.62,
               }}
               aria-label={
                 isLive
-                  ? `Open experiment: ${entry.shortTitle}`
-                  : `${entry.shortTitle} (read essay on Substack)`
+                  ? `Open interactive experiment: ${entry.shortTitle}`
+                  : `${entry.shortTitle} (Substack essay only)`
               }
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
@@ -121,18 +123,24 @@ function QuarterFolder({
                 src={resolveCover(entry, base)}
                 alt=""
                 loading="eager"
-                className={`h-full w-full object-cover transition-transform duration-300 ${
-                  isLive ? "" : "saturate-[0.35] brightness-[0.98]"
+                className={`h-full w-full object-cover ${
+                  isLive
+                    ? "saturate-[1.06] contrast-[1.02]"
+                    : "grayscale opacity-65 contrast-[0.9]"
                 }`}
               />
-              {isLive && (
-                <span
-                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#16A34A] ring-2 ring-white"
-                  title="Live interactive experiment"
-                />
+              {isLive ? (
+                <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 rounded-full bg-[#141413]/90 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-white shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
+                  Live
+                </span>
+              ) : (
+                <span className="absolute left-1.5 top-1.5 rounded-full bg-white/85 px-1.5 py-0.5 text-[9px] font-medium text-[#5F5F5A]">
+                  Essay
+                </span>
               )}
               {isOpen && isHovered && (
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent p-2.5 pt-6 text-white">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2.5 pt-6 text-white">
                   <p className="text-[11px] font-semibold leading-tight line-clamp-2">
                     {entry.shortTitle}
                   </p>
@@ -168,8 +176,19 @@ function QuarterFolder({
         <p className="text-[15px] font-semibold tracking-[-0.015em] text-[#141413] group-hover:opacity-75 transition-opacity">
           {quarter}
         </p>
-        <p className="mt-0.5 text-[12.5px] text-[#6E6E69] tabular-nums">
-          {dateSpan} · {entries.length} essays · {liveCount} live
+        <p className="mt-0.5 flex items-center justify-center gap-1.5 text-[12.5px] text-[#6E6E69] tabular-nums">
+          <span>{dateSpanForQuarter(quarter)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{entries.length} essays</span>
+          {liveCount > 0 && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="inline-flex items-center gap-1 font-medium text-[#047857]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                {liveCount} live
+              </span>
+            </>
+          )}
         </p>
       </button>
     </div>
@@ -178,7 +197,8 @@ function QuarterFolder({
 
 export default function LabIndex() {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const [openQuarter, setOpenQuarter] = useState<string | null>("Q4 2026");
+  const newestQuarter = QUARTERS[0] || "Q4 2026";
+  const [openQuarter, setOpenQuarter] = useState<string | null>(newestQuarter);
   const [filterMode, setFilterMode] = useState<"all" | "live">("all");
   const [quarterFilter, setQuarterFilter] = useState<string>("all");
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
@@ -202,7 +222,6 @@ export default function LabIndex() {
     return list;
   }, [filterMode, quarterFilter]);
 
-  // Subtle physical scale-back & dim as cards stack over each other while scrolling
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (mq.matches) return;
@@ -223,7 +242,7 @@ export default function LabIndex() {
           const nextTop = next.getBoundingClientRect().top;
           const gap = nextTop - curTop;
           const progress = Math.max(0, Math.min(1, (260 - gap) / 220));
-          card.style.transform = `scale(${1 - progress * 0.035})`;
+          card.style.transform = `scale(${1 - progress * 0.032})`;
           card.style.filter = `brightness(${1 - progress * 0.04})`;
         });
       });
@@ -241,7 +260,7 @@ export default function LabIndex() {
 
   return (
     <div
-      className="min-h-screen"
+      className="min-h-screen overflow-x-clip"
       style={{
         backgroundColor: "#F7F7F5",
         color: "#141413",
@@ -253,11 +272,11 @@ export default function LabIndex() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <a
             href={`${base}/`}
-            className="text-[15px] font-semibold tracking-[-0.02em] text-[#141413]"
+            className="text-[14.5px] font-semibold tracking-[-0.02em] text-[#141413] truncate"
           >
-            Lab
+            Lab: jeremyjohnsononline.com
           </a>
-          <div className="flex items-center gap-5 text-[13px] text-[#5F5F5A]">
+          <div className="flex items-center gap-5 text-[13px] text-[#5F5F5A] shrink-0">
             <a
               href={MAIN_SITE_URL}
               className="hover:text-[#141413] transition-colors"
@@ -290,27 +309,29 @@ export default function LabIndex() {
             </span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-relaxed text-[#5F5F5A]">
-            Each Substack post rebuilt with its own layout, motion, and visual
-            system. Newer quarters sit first as AI workflows move fast.
+            New Substack posts sync here automatically. Full-color cards have a
+            live interactive experiment; grayscale cards link to the essay until
+            their lab build ships.
           </p>
         </section>
 
         {/* Quarterly Frosted Folders */}
         <section
           aria-label="Essays grouped by quarter"
-          className="overflow-x-clip pt-20 pb-16 sm:pt-24 sm:pb-24"
+          className="pt-20 pb-16 sm:pt-24 sm:pb-24"
         >
-          <div className="grid grid-cols-1 gap-y-28 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-16 items-start">
+          <div
+            className={`grid grid-cols-1 gap-y-28 sm:gap-x-6 sm:gap-y-20 items-start ${
+              QUARTERS.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
+            }`}
+          >
             {QUARTERS.map((q) => (
               <QuarterFolder
                 key={q}
                 quarter={q}
                 entries={byQuarter[q] || []}
                 isOpen={openQuarter === q}
-                onToggle={() => {
-                  const next = openQuarter === q ? null : q;
-                  setOpenQuarter(next);
-                }}
+                onToggle={() => setOpenQuarter(openQuarter === q ? null : q)}
                 base={base}
               />
             ))}
@@ -351,12 +372,13 @@ export default function LabIndex() {
                   role="tab"
                   aria-selected={filterMode === "live"}
                   onClick={() => setFilterMode("live")}
-                  className={`rounded-full px-3 py-1 font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-medium transition-colors cursor-pointer ${
                     filterMode === "live"
-                      ? "bg-white text-[#141413] shadow-sm"
+                      ? "bg-white text-[#047857] shadow-sm"
                       : "text-[#5F5F5A] hover:text-[#141413]"
                   }`}
                 >
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
                   Live ({liveTotal})
                 </button>
               </div>
@@ -383,17 +405,12 @@ export default function LabIndex() {
             </div>
           </div>
 
-          {/* Clean Borderless Sticky Scroll Stack */}
+          {/* Clean Sticky Scroll Stack — Strong Live vs Essay-Only Contrast */}
           <div className="space-y-6 pb-20">
             {stackEntries.map((entry, idx) => {
               const isLive = entry.status === "live";
               const href = isLive ? `${base}/${entry.slug}` : entry.substackUrl;
               const stickyOffset = 76 + Math.min(idx, 5) * 18;
-              const bg = isLive
-                ? "#FFFFFF"
-                : idx % 2 === 0
-                ? "#F2F1EC"
-                : "#ECEBE6";
 
               return (
                 <article
@@ -401,11 +418,17 @@ export default function LabIndex() {
                   ref={(el) => {
                     cardRefs.current[idx] = el;
                   }}
-                  className="folio-stack-card overflow-hidden"
+                  className={`folio-stack-card overflow-hidden ${
+                    isLive
+                      ? "bg-white ring-1 ring-black/[0.14]"
+                      : "bg-[#EEEDE8] border border-dashed border-black/[0.16] shadow-none"
+                  }`}
                   style={{
                     top: `${stickyOffset}px`,
-                    backgroundColor: bg,
                     zIndex: idx + 1,
+                    boxShadow: isLive
+                      ? "0 20px 48px rgba(20, 20, 19, 0.1)"
+                      : "0 4px 12px rgba(20, 20, 19, 0.03)",
                   }}
                 >
                   <a
@@ -417,64 +440,78 @@ export default function LabIndex() {
                     {/* Editorial Left Copy */}
                     <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-7">
                       <div>
-                        <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] text-[#666661] tabular-nums">
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#141413]">
-                            <span
-                              className="h-2 w-2 rounded-full"
-                              style={{
-                                backgroundColor: isLive ? "#16A34A" : "#B8B7B2",
-                              }}
-                              aria-hidden="true"
-                            />
-                            {isLive ? "Live experiment" : "Coming soon"}
+                        <div className="mb-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] tabular-nums">
+                          {isLive ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-0.5 font-semibold text-[#047857]">
+                              <Sparkles className="h-3 w-3" />
+                              Interactive experiment
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] px-2.5 py-0.5 font-medium text-[#6B6B65]">
+                              Substack essay only
+                            </span>
+                          )}
+                          <span className="text-[#6B6B65]">
+                            {entry.quarter} · {entry.date}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{entry.quarter}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{entry.date}</span>
                         </div>
 
                         <h3
-                          className={`text-2xl sm:text-[1.85rem] font-semibold leading-[1.12] tracking-[-0.025em] ${
-                            isLive ? "text-[#141413]" : "text-[#3D3D3A]"
+                          className={`text-2xl sm:text-[1.9rem] leading-[1.1] tracking-[-0.025em] ${
+                            isLive
+                              ? "font-bold text-[#141413]"
+                              : "font-medium text-[#5A5A54]"
                           }`}
                         >
                           {entry.shortTitle}
                         </h3>
 
-                        <p className="mt-2.5 max-w-lg text-[15px] leading-relaxed text-[#5C5C57]">
+                        <p
+                          className={`mt-2.5 max-w-lg text-[15px] leading-relaxed ${
+                            isLive ? "text-[#4A4A45]" : "text-[#74746E]"
+                          }`}
+                        >
                           {entry.shortDetail}
                         </p>
                       </div>
 
                       <div className="mt-7 flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-black/[0.07] text-[13px]">
-                        <span className="text-[#666661]">
+                        <span className={isLive ? "text-[#5A5A54]" : "text-[#7A7A74]"}>
                           {isLive ? (
                             <>
                               Built with{" "}
-                              <span className="font-medium text-[#141413]">
+                              <span className="font-semibold text-[#141413]">
                                 {entry.stackLabel}
                               </span>
                             </>
                           ) : (
-                            <span>{entry.readMinutes} min read on Substack</span>
+                            <span>{entry.readMinutes} min read · no experiment yet</span>
                           )}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#141413] group-hover:translate-x-0.5 transition-transform">
-                          <span>{isLive ? "Open" : "Read essay"}</span>
-                          <ArrowUpRight className="h-4 w-4" />
-                        </span>
+                        {isLive ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141413] px-4 py-1.5 text-[12.5px] font-semibold text-white transition-transform group-hover:translate-x-0.5">
+                            <span>Open experiment</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#5F5F5A] group-hover:text-[#141413] transition-colors">
+                            <span>Read on Substack</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Crisp Editorial Artwork Right */}
-                    <div className="relative h-52 w-full overflow-hidden bg-[#E7E6E1] md:h-auto md:min-h-[248px] md:col-span-5">
+                    {/* Editorial Artwork Right — Full Color for Live, Recessed Grayscale for Essay-Only */}
+                    <div className="relative h-52 w-full overflow-hidden bg-[#E5E4DF] md:h-auto md:min-h-[252px] md:col-span-5">
                       <img
                         src={resolveCover(entry, base)}
                         alt={entry.title}
                         loading="lazy"
-                        className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
-                          isLive ? "" : "saturate-[0.3] contrast-[0.95] opacity-80"
+                        className={`h-full w-full object-cover transition-transform duration-500 ${
+                          isLive
+                            ? "group-hover:scale-[1.04]"
+                            : "grayscale opacity-45 contrast-[0.9] group-hover:opacity-65 transition-opacity"
                         }`}
                       />
                     </div>
@@ -488,8 +525,7 @@ export default function LabIndex() {
         {/* Quiet Footer */}
         <footer className="border-t border-black/[0.08] pt-8 text-[13px] text-[#6E6E69] flex flex-wrap items-center justify-between gap-4">
           <p>
-            Separate Astro repository mounted at{" "}
-            <span className="text-[#141413]">jeremyjohnsononline.com/lab</span>.
+            Lab: jeremyjohnsononline.com — auto-synced with Substack RSS.
           </p>
           <p className="tabular-nums">
             {liveTotal} live · {ALL_ENTRIES.length} total essays

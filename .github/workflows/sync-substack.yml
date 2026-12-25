@@ -1,0 +1,22 @@
+name: Sync Substack & Rebuild Lab on Vercel
+
+on:
+  schedule:
+    # Runs once daily at 14:05 UTC (8:05 AM CST / 9:05 AM CDT)
+    - cron: "5 14 * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-vercel-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK_URL" ]; then
+            echo "VERCEL_DEPLOY_HOOK_URL secret is not set yet. Skipping."
+            exit 0
+          fi
+          curl -fsSL -X POST "$VERCEL_DEPLOY_HOOK_URL"
+          echo "Triggered fresh Vercel build (pulls latest Substack RSS automatically)."

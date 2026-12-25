@@ -1,0 +1,215 @@
+{
+  "syncedAt": "2026-12-25T01:57:36.848Z",
+  "feedUrl": "https://jeremyjo.substack.com/feed",
+  "posts": [
+    {
+      "slug": "to-prd-or-not-to-prd-with-ai-that",
+      "title": "To PRD or Not to PRD: With AI, That Is the Question",
+      "link": "https://jeremyjo.substack.com/p/to-prd-or-not-to-prd-with-ai-that",
+      "pubDate": "2026-12-22T17:01:04.000Z",
+      "formattedDate": "Dec 22, 2026",
+      "excerpt": "Every other week someone declares the PRD dead. Checking the actual quotes, the big-company AI playbooks, and real enterprise friction tells a much more useful story.",
+      "hook": "A LinkedIn post popped up in my feed this week making the rounds. Its headline claim was familiar by now: the PRD has been dying since 2025.",
+      "readMinutes": 10,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!Hcnb!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F77e9d25d-8c55-48fd-9dec-f8718cd858a1_1344x756.png"
+    },
+    {
+      "slug": "the-design-led-ai-sdlc",
+      "title": "The Design-Led AI-SDLC",
+      "link": "https://jeremyjo.substack.com/p/the-design-led-ai-sdlc",
+      "pubDate": "2026-12-15T18:03:29.000Z",
+      "formattedDate": "Dec 15, 2026",
+      "excerpt": "Standard AI-SDLC playbooks jump straight from intent to spec. Here is how a design-led AI-SDLC puts prototyping and human judgment in the driver's seat before agents write code.",
+      "hook": "Over the past few months, a steady stream of AI software development playbooks has hit our feeds. Anthropic published its AI-Native SDLC Playbook . AWS introduced its AI-Driven Development Life Cycle . GitHub released Spec Kit .",
+      "readMinutes": 11,
+      "coverImage": "/images/substack/the-design-led-ai-sdlc.jpg"
+    },
+    {
+      "slug": "ai-is-here-so-when-do-interfaces",
+      "title": "AI Is Here. So When Do Interfaces Actually Get Interesting?",
+      "link": "https://jeremyjo.substack.com/p/ai-is-here-so-when-do-interfaces",
+      "pubDate": "2026-12-08T17:01:29.000Z",
+      "formattedDate": "Dec 8, 2026",
+      "excerpt": "Is it time to stop spending your AI time savings on more tickets? Why not use them to buy back interaction craft?",
+      "hook": "Have you ever had to delay UX polish, craft, detail, motion, to a “Phase 2”? Phase 2 has often been the digital graveyard where craft gets buried.",
+      "readMinutes": 11,
+      "coverImage": "/images/substack/ai-is-here-so-when-do-interfaces.png"
+    },
+    {
+      "slug": "no-one-has-figured-out-the-ai-org",
+      "title": "No One Has Figured Out the AI Org Chart Yet. But You Can Prepare.",
+      "link": "https://jeremyjo.substack.com/p/no-one-has-figured-out-the-ai-org",
+      "pubDate": "2026-12-01T14:11:12.000Z",
+      "formattedDate": "Dec 1, 2026",
+      "excerpt": "Between viral \"builder pod\" playbooks and messy enterprise reversals, the safest move for designers, PMs, and engineers is learning where to grow.",
+      "hook": "Open any tech feed on a Tuesday morning, and you will immediately run into two kinds of certainty.",
+      "readMinutes": 10,
+      "coverImage": "/images/substack/no-one-has-figured-out-the-ai-org.jpg"
+    },
+    {
+      "slug": "prototyping-in-the-enterprise-the",
+      "title": "Prototyping in the Enterprise: The Spec-First Shift",
+      "link": "https://jeremyjo.substack.com/p/prototyping-in-the-enterprise-the",
+      "pubDate": "2026-11-04T17:01:32.000Z",
+      "formattedDate": "Nov 4, 2026",
+      "excerpt": "Why the real leverage in AI prototyping isn't infinite prompt tweaking, but the plain-text context that comes before it.",
+      "hook": "Thanks for reading! Subscribe for free to receive new posts and support my work.",
+      "readMinutes": 11,
+      "coverImage": "/images/substack/prototyping-in-the-enterprise-the.jpg"
+    },
+    {
+      "slug": "from-decision-trees-to-system-prompts",
+      "title": "From Decision Trees to System Prompts: The Rebirth of Conversational Design",
+      "link": "https://jeremyjo.substack.com/p/from-decision-trees-to-system-prompts",
+      "pubDate": "2026-10-27T16:15:35.000Z",
+      "formattedDate": "Oct 27, 2026",
+      "excerpt": "Conversational design used to mean scripting branching dialogue trees. In the era of autonomous LLMs and Generative UI, designing conversation looks much closer to English-language programming.",
+      "hook": "A few weeks ago, I came across a job posting for a Conversational Designer at an enterprise software company.",
+      "readMinutes": 14,
+      "coverImage": "/images/substack/from-decision-trees-to-system-prompts.jpg"
+    },
+    {
+      "slug": "high-velocity-generalists-why-its",
+      "title": "High-Velocity Generalists: Why It's Finally Our Time to Shine",
+      "link": "https://jeremyjo.substack.com/p/high-velocity-generalists-why-its",
+      "pubDate": "2026-10-20T16:03:21.000Z",
+      "formattedDate": "Oct 20, 2026",
+      "excerpt": "How modern AI tools reshape the traditional product-design-engineering triangle, reduce execution friction, and create new momentum for high-agency generalists.",
+      "hook": "As product disciplines added more rigor and as organizational scale demanded specialization, tech career advice naturally coalesced around a simple guideline: pick a lane.",
+      "readMinutes": 10,
+      "coverImage": "/images/substack/high-velocity-generalists-why-its.jpg"
+    },
+    {
+      "slug": "from-apps-to-asking-ephemeral-ui",
+      "title": "From Apps to Asking: Ephemeral UI, A2UI, and the Agent-to-Agent Enterprise",
+      "link": "https://jeremyjo.substack.com/p/from-apps-to-asking-ephemeral-ui",
+      "pubDate": "2026-10-13T16:32:04.000Z",
+      "formattedDate": "Oct 13, 2026",
+      "excerpt": "We are moving past the era of manual application navigation into an era of just asking.",
+      "hook": "Nobody actually wants to spend twenty minutes clicking through a six-level enterprise dashboard to find an asset.",
+      "readMinutes": 9,
+      "coverImage": "/images/substack/from-apps-to-asking-ephemeral-ui.jpg"
+    },
+    {
+      "slug": "when-the-ui-collapses-into-a-chat",
+      "title": "When the UI Collapses Into a Chat Box",
+      "link": "https://jeremyjo.substack.com/p/when-the-ui-collapses-into-a-chat",
+      "pubDate": "2026-09-22T16:30:41.000Z",
+      "formattedDate": "Sep 22, 2026",
+      "excerpt": "The Art of Guided Conversational Flows",
+      "hook": "You are sitting in a product review for a new enterprise workflow tool. The room is full of product managers, engineering leads, and executive stakeholders. Everyone is eager to see the new conversational experience in action.",
+      "readMinutes": 12,
+      "coverImage": "/images/substack/when-the-ui-collapses-into-a-chat.jpg"
+    },
+    {
+      "slug": "enter-the-20-version-sprint-using",
+      "title": "Enter the 20-Version Sprint, using AI to look at the problem from every conceivable angle",
+      "link": "https://jeremyjo.substack.com/p/enter-the-20-version-sprint-using",
+      "pubDate": "2026-09-15T16:30:49.000Z",
+      "formattedDate": "Sep 15, 2026",
+      "excerpt": "Saturating the Design Space: Why There Is Always a Good Solution to a Hard Tech Limit",
+      "hook": "Every designer knows the feeling of creating the dream screen .",
+      "readMinutes": 9,
+      "coverImage": "/images/substack/enter-the-20-version-sprint-using.jpg"
+    },
+    {
+      "slug": "co-creating-epics-through-ai-prototyping",
+      "title": "Co-Creating Epics Through AI Prototyping Jams",
+      "link": "https://jeremyjo.substack.com/p/co-creating-epics-through-ai-prototyping",
+      "pubDate": "2026-08-25T16:31:01.000Z",
+      "formattedDate": "Aug 25, 2026",
+      "excerpt": "How a 60-minute jam can save weeks of alignment meetings and rework.",
+      "hook": "Thanks for reading! Subscribe for free to receive new posts and support my work.",
+      "readMinutes": 6,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!BrZZ!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Ff6d193a3-713e-4dba-a72e-cda2d88e64ea_1920x1080.png"
+    },
+    {
+      "slug": "if-you-do-it-twice-automate-it-skills",
+      "title": "If You Do It Twice, Automate It: Skills, The Designer’s New Superpower",
+      "link": "https://jeremyjo.substack.com/p/if-you-do-it-twice-automate-it-skills",
+      "pubDate": "2026-08-17T16:50:06.000Z",
+      "formattedDate": "Aug 17, 2026",
+      "excerpt": "For years, engineers held a monopoly on workflow automation. Custom skills and tools like Cowork just handed that power to designers, researchers, and product teams.",
+      "hook": "Years ago, I watched a software engineer set up a shell script to perform a task that took about 90 seconds to do manually.",
+      "readMinutes": 6,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!l2kh!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F11dcdf71-6d82-485c-8006-e0f910085d9a_2126x1594.png"
+    },
+    {
+      "slug": "ai-is-building-your-product-it-doesnt",
+      "title": "AI Is Building Your Product. It Doesn't Know Your Customer.",
+      "link": "https://jeremyjo.substack.com/p/ai-is-building-your-product-it-doesnt",
+      "pubDate": "2026-06-09T16:01:08.000Z",
+      "formattedDate": "Jun 9, 2026",
+      "excerpt": "Development teams are already using AI agents to ship features. The design brief never made it into the session.",
+      "hook": "It took the industry years to figure that out. And we’re proud of it. Rightly so.",
+      "readMinutes": 8,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!9Gzg!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F497d89bb-5f6b-486b-bb79-a2ecc1e0426d_2752x1536.png"
+    },
+    {
+      "slug": "when-the-system-learns-to-speak-human",
+      "title": "When the System Learns to Speak Human",
+      "link": "https://jeremyjo.substack.com/p/when-the-system-learns-to-speak-human",
+      "pubDate": "2026-05-19T16:05:23.000Z",
+      "formattedDate": "May 19, 2026",
+      "excerpt": "Are our systems finally catching up to the oldest format we have: messy, unstructured conversation?",
+      "hook": "But the era of manual data entry is quietly ending. The true shift happening in enterprise UX right now isn’t about faster processing; it’s about transferring the friction of “translation” from the human to the machine.",
+      "readMinutes": 3,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!EfWi!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F38c60db2-9cfe-47c5-be89-bbcd7ca35c06_3840x2160.png"
+    },
+    {
+      "slug": "from-time-on-task-to-trust-in-task",
+      "title": "From Time on Task to Trust in Task: The Architecture of AI Teammates",
+      "link": "https://jeremyjo.substack.com/p/from-time-on-task-to-trust-in-task",
+      "pubDate": "2026-05-12T16:15:57.000Z",
+      "formattedDate": "May 12, 2026",
+      "excerpt": "Why the new enterprise moat isn't the model, it's the relationship you build with your user.",
+      "hook": "Many people think the bottleneck in Enterprise AI is often the model’s capability. But the best UX Designers and Product Owners know the real friction isn’t technical, it’s often psychological.",
+      "readMinutes": 4,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!CShf!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Faf7b9c4c-ecf3-455c-89cc-765a9f63fc69_3840x2160.png"
+    },
+    {
+      "slug": "the-interface-is-a-shape-shifter",
+      "title": "The Interface is a Shape-Shifter: Why 'Agentic UX' is the End of the Static Flows",
+      "link": "https://jeremyjo.substack.com/p/the-interface-is-a-shape-shifter",
+      "pubDate": "2026-05-05T16:02:59.000Z",
+      "formattedDate": "May 5, 2026",
+      "excerpt": "If you're still thinking that the future of software is building more intuitive flows, you may need to think again.",
+      "hook": "We are moving away from building static destinations and toward creating “parts libraries,” which are structured components that an AI can retrieve and reassemble based on immediate user intent.",
+      "readMinutes": 4,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!-nLD!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F8f7cd13a-eead-4431-8b03-2624c4cfe908_3840x2160.png"
+    },
+    {
+      "slug": "stop-building-tools-start-hiring",
+      "title": "Stop Building Tools. Start Hiring Teammates.",
+      "link": "https://jeremyjo.substack.com/p/stop-building-tools-start-hiring",
+      "pubDate": "2026-04-14T16:10:44.000Z",
+      "formattedDate": "Apr 14, 2026",
+      "excerpt": "Why the era of rigid flows is over, and how UX leaders must design for the \"Drunk Intern\".",
+      "hook": "For twenty years, we’ve focused on building better tools. Today, we have to start creating teammates.",
+      "readMinutes": 4,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!hI9x!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F768649b4-92e3-4316-8c36-0fd743af9e04_1824x833.png"
+    },
+    {
+      "slug": "the-end-of-the-pure-chatbot-why-hybrid",
+      "title": "The End of the \"Pure\" Chatbot? Why Hybrid Interfaces Win",
+      "link": "https://jeremyjo.substack.com/p/the-end-of-the-pure-chatbot-why-hybrid",
+      "pubDate": "2026-04-05T23:13:11.000Z",
+      "formattedDate": "Apr 5, 2026",
+      "excerpt": "We aren’t witnessing the end of the graphical user interface (GUI). We’re witnessing the emergence of interfaces that turn messy human reality into structured interaction.",
+      "hook": "Thanks for reading! Subscribe for free to receive new posts and support my work.",
+      "readMinutes": 3,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!bxdE!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6eb4c460-5613-47d6-b7e6-f65e28a16431_2659x1243.jpeg"
+    },
+    {
+      "slug": "stop-letting-ai-guess-the-human-context",
+      "title": "Stop Letting AI Guess the Human Context: UXR as the New Requirements Engineer",
+      "link": "https://jeremyjo.substack.com/p/stop-letting-ai-guess-the-human-context",
+      "pubDate": "2026-04-04T17:18:30.000Z",
+      "formattedDate": "Apr 4, 2026",
+      "excerpt": "Everyone thinks the bottleneck in AI-driven development is getting the model to generate the right code, but the best product teams know the real friction is generating the right customer \"context\".",
+      "hook": "Here is why context is king in this new development world, and how UXR teams hold the keys to it.",
+      "readMinutes": 3,
+      "coverImage": "https://substackcdn.com/image/fetch/$s_!zHcS!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F45d0d68e-d243-43b2-9e44-4a4062b0a3b7_2752x1536.png"
+    }
+  ]
+}
