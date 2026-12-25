@@ -323,15 +323,26 @@ export default function InterfacesExplainer() {
     offset: ["start start", "end end"],
   });
 
-  // 3 Morphing Stage Headlines synced to the 300vh sticky track
-  const h0Opacity = useTransform(scrollYProgress, [0, 0.24, 0.34], [1, 1, 0]);
-  const h0Y = useTransform(scrollYProgress, [0, 0.34], [0, -34]);
-  const h1Opacity = useTransform(scrollYProgress, [0.28, 0.38, 0.56, 0.66], [0, 1, 1, 0]);
-  const h1Y = useTransform(scrollYProgress, [0.28, 0.38, 0.66], [30, 0, -30]);
-  const h2Opacity = useTransform(scrollYProgress, [0.62, 0.72, 1], [0, 1, 1]);
-  const h2Y = useTransform(scrollYProgress, [0.62, 0.72], [32, 0]);
-  const playerScale = useTransform(scrollYProgress, [0.62, 0.82], [0.84, 1]);
-  const playerOpacity = useTransform(scrollYProgress, [0.6, 0.74], [0, 1]);
+  // 3 Morphing Stage Headlines synced to the 290vh sticky track — rack-focus blur dissolve, zero overlap
+  const h0Opacity = useTransform(scrollYProgress, [0, 0.2, 0.29], [1, 1, 0]);
+  const h0Y = useTransform(scrollYProgress, [0, 0.2, 0.29], [0, 0, -24]);
+  const h0Scale = useTransform(scrollYProgress, [0.2, 0.29], [1, 0.96]);
+  const h0Filter = useTransform(scrollYProgress, [0.2, 0.29], ["blur(0px)", "blur(14px)"]);
+
+  const h1Opacity = useTransform(scrollYProgress, [0.3, 0.39, 0.54, 0.62], [0, 1, 1, 0]);
+  const h1Y = useTransform(scrollYProgress, [0.3, 0.39, 0.54, 0.62], [24, 0, 0, -24]);
+  const h1Scale = useTransform(scrollYProgress, [0.3, 0.39, 0.54, 0.62], [0.96, 1, 1, 0.96]);
+  const h1Filter = useTransform(
+    scrollYProgress,
+    [0.3, 0.39, 0.54, 0.62],
+    ["blur(14px)", "blur(0px)", "blur(0px)", "blur(14px)"]
+  );
+
+  const h2Opacity = useTransform(scrollYProgress, [0.63, 0.72, 1], [0, 1, 1]);
+  const h2Y = useTransform(scrollYProgress, [0.63, 0.72], [24, 0]);
+  const playerScale = useTransform(scrollYProgress, [0.63, 0.8], [0.9, 1]);
+  const playerOpacity = useTransform(scrollYProgress, [0.63, 0.75], [0, 1]);
+  const playerFilter = useTransform(scrollYProgress, [0.63, 0.75], ["blur(10px)", "blur(0px)"]);
   const cueOpacity = useTransform(scrollYProgress, [0, 0.14], [1, 0]);
 
   useEffect(() => {
@@ -486,8 +497,8 @@ export default function InterfacesExplainer() {
 
           {/* Beat 1 Headline */}
           <motion.div
-            style={{ opacity: h0Opacity, y: h0Y }}
-            className="relative z-10 text-center max-w-[920px] px-4 py-3 rounded-[16px] bg-[#E6E6E4]/65 backdrop-blur-[6px]"
+            style={{ opacity: h0Opacity, y: h0Y, scale: h0Scale, filter: h0Filter }}
+            className="relative z-10 text-center max-w-[920px] px-4 will-change-[transform,opacity,filter]"
           >
             <h1 className="text-[clamp(2.8rem,7.2vw,5.6rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-[#2C222B]">
               Buy back craft.
@@ -501,8 +512,8 @@ export default function InterfacesExplainer() {
 
           {/* Beat 2 Headline */}
           <motion.div
-            style={{ opacity: h1Opacity, y: h1Y }}
-            className="pointer-events-none absolute z-10 text-center max-w-[900px] px-6 py-4 rounded-[16px] bg-[#E6E6E4]/72 backdrop-blur-[6px]"
+            style={{ opacity: h1Opacity, y: h1Y, scale: h1Scale, filter: h1Filter }}
+            className="pointer-events-none absolute z-10 text-center max-w-[900px] px-6 will-change-[transform,opacity,filter]"
           >
             <h2 className="text-[clamp(2.3rem,5.8vw,4.6rem)] font-semibold leading-[1.05] tracking-[-0.04em] text-[#2C222B]">
               The faster we build,
@@ -513,12 +524,12 @@ export default function InterfacesExplainer() {
 
           {/* Beat 3: Centered 16:9 Live Motion Reel Frame */}
           <motion.div
-            style={{ opacity: playerOpacity, scale: playerScale }}
-            className="absolute z-20 flex w-[min(92vw,880px)] flex-col items-center gap-5"
+            style={{ opacity: playerOpacity, scale: playerScale, filter: playerFilter }}
+            className="absolute z-20 flex w-[min(92vw,880px)] flex-col items-center gap-5 will-change-[transform,opacity,filter]"
           >
             <motion.h2
               style={{ y: h2Y, opacity: h2Opacity }}
-              className="text-center text-[clamp(1.8rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-[#2C222B] bg-[#E6E6E4]/85 px-4 py-1"
+              className="text-center text-[clamp(1.8rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.04em] text-[#2C222B] px-4"
             >
               Escape the shadcn gravity well.
             </motion.h2>
