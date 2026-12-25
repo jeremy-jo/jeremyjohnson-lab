@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight, Pause, Play, Sparkles } from "lucide-react";
+import { MeshGradient } from "@paper-design/shaders-react";
 import {
   ALL_ENTRIES,
   MAIN_SITE_URL,
@@ -201,7 +202,19 @@ export default function LabIndex() {
   const [openQuarter, setOpenQuarter] = useState<string | null>(newestQuarter);
   const [filterMode, setFilterMode] = useState<"all" | "live">("all");
   const [quarterFilter, setQuarterFilter] = useState<string>("all");
+  const [mounted, setMounted] = useState(false);
+  const [shaderPlaying, setShaderPlaying] = useState(true);
+  const [prefersReduced, setPrefersReduced] = useState(false);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
+
+  useEffect(() => {
+    setMounted(true);
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setPrefersReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
+    mq.addEventListener?.("change", onChange);
+    return () => mq.removeEventListener?.("change", onChange);
+  }, []);
 
   const byQuarter = useMemo(() => {
     const map: Record<string, LabEntry[]> = {};
@@ -260,21 +273,39 @@ export default function LabIndex() {
 
   return (
     <div
-      className="min-h-screen overflow-x-clip"
+      className="relative min-h-screen overflow-x-clip"
       style={{
         backgroundColor: "#F7F7F5",
         color: "#141413",
         fontFamily: "'Instrument Sans', system-ui, -apple-system, sans-serif",
       }}
     >
+      {/* Subtle light moving ambient paper shader */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      >
+        {mounted && (
+          <MeshGradient
+            colors={["#F7F7F5", "#E5ECE8", "#EFE7DE", "#E6E4EE"]}
+            distortion={0.62}
+            swirl={0.22}
+            grainMixer={0.08}
+            grainOverlay={0.045}
+            speed={shaderPlaying && !prefersReduced ? 0.16 : 0}
+            style={{ width: "100%", height: "100%", opacity: 0.92 }}
+          />
+        )}
+      </div>
+
       {/* Quiet Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-[#F7F7F5]/88 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-black/[0.07] bg-[#F7F7F5]/70 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
           <a
             href={`${base}/`}
             className="text-[14.5px] font-semibold tracking-[-0.02em] text-[#141413] truncate"
           >
-            Lab: jeremyjohnsononline.com
+            Lab: Interactive essays
           </a>
           <div className="flex items-center gap-5 text-[13px] text-[#5F5F5A] shrink-0">
             <a
@@ -296,7 +327,7 @@ export default function LabIndex() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 pb-28 sm:px-8">
+      <main className="relative z-10 mx-auto max-w-5xl px-5 pb-28 sm:px-8">
         {/* Serene Opening */}
         <section className="pt-14 pb-8 text-center sm:pt-20 sm:pb-12">
           <h1 className="mx-auto max-w-2xl text-4xl font-semibold leading-[1.06] tracking-[-0.03em] text-[#141413] sm:text-6xl">
@@ -525,11 +556,33 @@ export default function LabIndex() {
         {/* Quiet Footer */}
         <footer className="border-t border-black/[0.08] pt-8 text-[13px] text-[#6E6E69] flex flex-wrap items-center justify-between gap-4">
           <p>
-            Lab: jeremyjohnsononline.com — auto-synced with Substack RSS.
+            Lab: Interactive essays — auto-synced with Substack RSS.
           </p>
-          <p className="tabular-nums">
-            {liveTotal} live · {ALL_ENTRIES.length} total essays
-          </p>
+          <div className="flex items-center gap-4 tabular-nums">
+            <span>
+              {liveTotal} live · {ALL_ENTRIES.length} total essays
+            </span>
+            {!prefersReduced && (
+              <button
+                type="button"
+                onClick={() => setShaderPlaying((p) => !p)}
+                aria-label={shaderPlaying ? "Pause background motion" : "Play background motion"}
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] bg-white/70 px-2.5 py-1 text-[11.5px] font-medium text-[#4A4A45] hover:bg-white transition-colors cursor-pointer"
+              >
+                {shaderPlaying ? (
+                  <>
+                    <Pause className="h-3 w-3" />
+                    <span>Pause texture</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3 w-3" />
+                    <span>Play texture</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </footer>
       </main>
     </div>
