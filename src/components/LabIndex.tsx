@@ -100,8 +100,8 @@ function QuarterFolder({
               }`}
               style={{
                 transform,
-                zIndex: isHovered ? 30 : isLive ? 8 + (5 - idx) : idx + 2,
-                opacity: isLive ? 1 : isOpen ? 0.72 : 0.62,
+                zIndex: isHovered ? 40 : isLive ? 10 - idx : 6 - idx,
+                opacity: isLive ? 1 : isOpen ? 0.85 : 0.65,
               }}
               aria-label={
                 isLive
