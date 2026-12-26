@@ -263,6 +263,21 @@ const LIVE_OVERRIDES: Record<string, LiveOverride> = {
     surface: "#E3E4E7",
     ink: "#14121A",
   },
+  "stop-building-tools-start-hiring": {
+    index: "15",
+    shortTitle: "Start Hiring Teammates",
+    shortDetail: "Weekly onboarding clock, turning slide deck & cell-traced trust layer for AI teammates.",
+    stackLabel: "Briefcase Style · Clock",
+    category: "Data",
+    styleLabel: "Editorial Brief & Cell Trace",
+    summary:
+      "Turn the eager 'drunk intern' into a trusted teammate across a Mon–Fri clock — stacked deck turning on scroll, reader-rewritten commentary, and every metric traced to its cell.",
+    stack: ["Motion", "Scroll Deck", "SVG Sparkline"],
+    browserNote: "All modern browsers",
+    accent: "#2643A6",
+    surface: "#F4F5F7",
+    ink: "#111418",
+  },
 };
 
 // Future standalone Lab originals (built here before/without a Substack essay)
