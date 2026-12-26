@@ -250,18 +250,18 @@ const LIVE_OVERRIDES: Record<string, LiveOverride> = {
   "the-interface-is-a-shape-shifter": {
     index: "14",
     shortTitle: "Shape-Shifting UI",
-    shortDetail: "Four genuinely different UI tools morphing from one prompt.",
-    stackLabel: "Canvas UI · 4 Morphs",
+    shortDetail: "Concrete gallery room where scattered UI snaps into 4 tools from one prompt.",
+    stackLabel: "Ada Oko Room · 4 Morphs",
     category: "Experimental",
-    styleLabel: "Iridescent Prism & Live Morph",
+    styleLabel: "Concrete Gallery & Alignment",
     summary:
-      "One prompt morphs into a waterfall timeline, board slide deck, SOC2 checklist, and regional capacity heatmap — plus browser compatibility lab.",
-    stack: ["Canvas UI / WebGPU", "Native Dialog"],
-    browserNote: "Chrome-forward + fun fallback modal",
+      "One prompt snaps into a cycle-time waterfall, board deck, SOC2 checklist, or regional heatmap — plus a 3-layer Governance Lab and custom Intent Wall.",
+    stack: ["Motion", "Nano Banana", "Native Dialog"],
+    browserNote: "Chrome-forward + fallback modal",
     experimentalBadge: true,
-    accent: "#4C1D95",
-    surface: "#0d0c10",
-    ink: "#f7f4ff",
+    accent: "#1F3FD0",
+    surface: "#E3E4E7",
+    ink: "#14121A",
   },
 };
 

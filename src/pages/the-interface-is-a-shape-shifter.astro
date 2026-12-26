@@ -12,11 +12,12 @@ const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
 <BaseLayout
   title={`${current.shortTitle} — Lab: Interactive essays`}
   description={current.summary}
-  bg="#0d0c10"
-  fg="#f7f4ff"
-  themeColor="#0d0c10"
-  colorScheme="dark"
+  fontsHref="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syncopate:wght@400;700&display=swap"
+  bg="#E3E4E7"
+  fg="#14121A"
+  themeColor="#E3E4E7"
+  colorScheme="light"
 >
   <ShapeShifterExplainer client:load />
-  <LabDock current={current} next={next} theme="dark" />
+  <LabDock current={current} next={next} theme="light" />
 </BaseLayout>
