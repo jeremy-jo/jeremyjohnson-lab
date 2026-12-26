@@ -293,6 +293,36 @@ const LIVE_OVERRIDES: Record<string, LiveOverride> = {
     surface: "#F1F1EE",
     ink: "#0F0F0F",
   },
+  "from-time-on-task-to-trust-in-task": {
+    index: "17",
+    shortTitle: "Trust in Task",
+    shortDetail: "Scroll-linked 4-color explainer with a draggable Trust Wheel & chunky kinetic type.",
+    stackLabel: "Hubwright · Scroll Wheel",
+    category: "Scroll",
+    styleLabel: "Studio Wheel & 4-Color Scroll",
+    summary:
+      "One draggable radial Trust Wheel carries you through Functional, Contextual, Judgment, and Advocacy — with 4 fading world palettes, left-to-right kinetic type, and live trust controls.",
+    stack: ["Motion", "useScroll", "Interactive SVG"],
+    browserNote: "All modern browsers",
+    accent: "#D4FF3A",
+    surface: "#0B0D10",
+    ink: "#FFFFFF",
+  },
+  "stop-letting-ai-guess-the-human-context": {
+    index: "18",
+    shortTitle: "Requirements Engineer",
+    shortDetail: "3D Z-axis scroll flight through trapped UXR decks into a bright Markdown context room.",
+    stackLabel: "Ostium · 3D Flight",
+    category: "Scroll",
+    styleLabel: "3D Z-Axis Tunnel & Bright Room",
+    summary:
+      "Fly forward through sculpted 3D typography into a tunnel of trapped slide decks that stretches with scroll speed, swaps empathy cards for strict constraints, and opens into a bright room.",
+    stack: ["Motion 3D", "useScroll + Velocity", "Copyable .md"],
+    browserNote: "All modern browsers",
+    accent: "#EDE9E1",
+    surface: "#0A0A0B",
+    ink: "#EDE9E1",
+  },
 };
 
 // Future standalone Lab originals (built here before/without a Substack essay)

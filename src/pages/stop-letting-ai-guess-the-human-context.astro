@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import HumanContextExplainer from "../components/experiments/humancontext/HumanContextExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "stop-letting-ai-guess-the-human-context");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: Interactive essays`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Fustat:wght@400;500;600;700;800&family=Source+Code+Pro:wght@400;500;600&family=Wittgenstein:ital,wght@0,400..900;1,400..700&display=swap"
+  bg="#0A0A0B"
+  fg="#EDE9E1"
+  themeColor="#0A0A0B"
+  colorScheme="dark"
+>
+  <HumanContextExplainer client:load />
+  <LabDock current={current} next={next} theme="dark" />
+</BaseLayout>
