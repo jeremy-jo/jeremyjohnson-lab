@@ -14,37 +14,115 @@ function resolveCover(entry: LabEntry, base: string): string {
   return entry.coverImage;
 }
 
+const MONTH_NAMES = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+interface ShelfFolder {
+  id: string;
+  label: string;
+  span: string;
+  entries: LabEntry[];
+}
+
+function buildShelfFolders(entries: LabEntry[], maxPerFolder = 4): ShelfFolder[] {
+  // Group newest -> oldest by YYYY-MM month buckets
+  const monthBuckets: Array<{ key: string; year: number; month: number; items: LabEntry[] }> = [];
+  for (const entry of entries) {
+    const dt = new Date(entry.pubDate);
+    const year = Number.isNaN(dt.getTime()) ? 2026 : dt.getUTCFullYear();
+    const month = Number.isNaN(dt.getTime()) ? 0 : dt.getUTCMonth();
+    const key = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const prev = monthBuckets[monthBuckets.length - 1];
+    if (prev && prev.key === key) {
+      prev.items.push(entry);
+    } else {
+      monthBuckets.push({ key, year, month, items: [entry] });
+    }
+  }
+
+  // Merge adjacent months while total stays <= maxPerFolder; split any single huge month cleanly
+  const rawGroups: LabEntry[][] = [];
+  let current: LabEntry[] = [];
+  for (const bucket of monthBuckets) {
+    if (bucket.items.length > maxPerFolder) {
+      if (current.length) {
+        rawGroups.push(current);
+        current = [];
+      }
+      for (let i = 0; i < bucket.items.length; i += maxPerFolder) {
+        rawGroups.push(bucket.items.slice(i, i + maxPerFolder));
+      }
+    } else if (current.length > 0 && current.length + bucket.items.length <= maxPerFolder) {
+      current.push(...bucket.items);
+    } else {
+      if (current.length) rawGroups.push(current);
+      current = [...bucket.items];
+    }
+  }
+  if (current.length) rawGroups.push(current);
+
+  const labelCounts: Record<string, number> = {};
+  return rawGroups.map((items, idx) => {
+    const newest = new Date(items[0].pubDate);
+    const oldest = new Date(items[items.length - 1].pubDate);
+    const nM = MONTH_NAMES[newest.getUTCMonth()];
+    const oM = MONTH_NAMES[oldest.getUTCMonth()];
+    const nY = newest.getUTCFullYear();
+    const oY = oldest.getUTCFullYear();
+    const nD = newest.getUTCDate();
+    const oD = oldest.getUTCDate();
+
+    let label = "";
+    let span = "";
+    if (oY !== nY) {
+      label = `${oM} '${String(oY).slice(2)} – ${nM} '${String(nY).slice(2)}`;
+      span = `${oM} ${oD} – ${nM} ${nD}`;
+    } else if (oM !== nM) {
+      label = `${oM} – ${nM} ${nY}`;
+      span = `${oM} ${oD} – ${nM} ${nD}`;
+    } else {
+      label = `${nM} ${nY}`;
+      span = oD === nD ? `${nM} ${nD}` : `${nM} ${oD} – ${nD}`;
+    }
+
+    labelCounts[label] = (labelCounts[label] || 0) + 1;
+    const finalLabel = labelCounts[label] > 1 ? `${label} (${labelCounts[label]})` : label;
+
+    return {
+      id: `folder-${idx}-${items[0].slug.slice(0, 8)}`,
+      label: finalLabel,
+      span,
+      entries: items,
+    };
+  });
+}
+
 function getFanPose(index: number, total: number, isOpen: boolean, isLive: boolean) {
   const cappedTotal = Math.max(1, total);
   const spread = cappedTotal === 1 ? 0 : (index / (cappedTotal - 1)) * 2 - 1;
   if (!isOpen) {
     return {
-      x: spread * 28,
-      y: (isLive ? -20 : -8) - Math.abs(Math.sin(index * 1.4)) * 8,
-      rot: spread * 5,
-      scale: isLive ? 0.94 : 0.87,
+      x: spread * (cappedTotal <= 3 ? 22 : 28),
+      y: (isLive ? -20 : -8) - Math.abs(Math.sin(index * 1.4)) * 7,
+      rot: spread * (cappedTotal <= 3 ? 4 : 5.5),
+      scale: isLive ? 0.95 : 0.88,
     };
   }
-  const maxArcX = total >= 6 ? 78 : 72;
-  const maxRot = total >= 6 ? 24 : 22;
+  const maxArcX = total <= 2 ? 44 : total === 3 ? 68 : 88;
+  const maxRot = total <= 2 ? 12 : total === 3 ? 18 : 22;
   return {
     x: spread * maxArcX,
-    y: (isLive ? -100 : -84) + Math.abs(spread) * 26,
+    y: (isLive ? -102 : -86) + Math.abs(spread) * 24,
     rot: spread * maxRot,
     scale: isLive ? 1.03 : 0.94,
   };
 }
 
-function dateSpanForQuarter(quarter: string): string {
-  if (quarter.startsWith("Q1")) return "Jan – Mar";
-  if (quarter.startsWith("Q2")) return "Apr – Jun";
-  if (quarter.startsWith("Q3")) return "Jul – Sep";
-  if (quarter.startsWith("Q4")) return "Oct – Dec";
-  return "";
-}
-
 interface QuarterFolderProps {
   quarter: string;
+  span: string;
   entries: LabEntry[];
   isOpen: boolean;
   onToggle: () => void;
@@ -53,6 +131,7 @@ interface QuarterFolderProps {
 
 function QuarterFolder({
   quarter,
+  span,
   entries,
   isOpen,
   onToggle,
@@ -74,11 +153,11 @@ function QuarterFolder({
   isOpenRef.current = isOpen;
 
   const liveCount = entries.filter((e) => e.status === "live").length;
-  // Place live experiments first/prominent inside each folder fan
+  // Every entry is shown — max 4 per folder guarantees zero hidden cards
   const fanEntries = useMemo(() => {
     const live = entries.filter((e) => e.status === "live");
     const rest = entries.filter((e) => e.status !== "live");
-    return [...live, ...rest].slice(0, 5);
+    return [...live, ...rest];
   }, [entries]);
 
   const fanLenRef = useRef(fanEntries.length);
@@ -378,7 +457,7 @@ function QuarterFolder({
           {quarter}
         </p>
         <p className="mt-0.5 flex items-center justify-center gap-1.5 text-[12.5px] text-[#6E6E69] tabular-nums">
-          <span>{dateSpanForQuarter(quarter)}</span>
+          <span>{span}</span>
           <span aria-hidden="true">·</span>
           <span>{entries.length} essays</span>
           {liveCount > 0 && (
@@ -407,8 +486,9 @@ function QuarterFolder({
 
 export default function LabIndex() {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const newestQuarter = QUARTERS[0] || "Q4 2026";
-  const [openQuarter, setOpenQuarter] = useState<string | null>(newestQuarter);
+  const folders = useMemo(() => buildShelfFolders(ALL_ENTRIES, 4), []);
+  const newestFolderId = folders[0]?.id || "";
+  const [openFolderId, setOpenFolderId] = useState<string | null>(newestFolderId);
   const [filterMode, setFilterMode] = useState<"all" | "live">("all");
   const [quarterFilter, setQuarterFilter] = useState<string>("all");
   const [mounted, setMounted] = useState(false);
@@ -423,14 +503,6 @@ export default function LabIndex() {
     const onChange = (e: MediaQueryListEvent) => setPrefersReduced(e.matches);
     mq.addEventListener?.("change", onChange);
     return () => mq.removeEventListener?.("change", onChange);
-  }, []);
-
-  const byQuarter = useMemo(() => {
-    const map: Record<string, LabEntry[]> = {};
-    for (const q of QUARTERS) {
-      map[q] = ALL_ENTRIES.filter((e) => e.quarter === q);
-    }
-    return map;
   }, []);
 
   const stackEntries = useMemo(() => {
@@ -545,7 +617,7 @@ export default function LabIndex() {
               className="font-normal italic"
               style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}
             >
-              shelved by quarter.
+              four per folder.
             </span>
           </h1>
           <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-relaxed text-[#5F5F5A]">
@@ -555,25 +627,25 @@ export default function LabIndex() {
           </p>
         </section>
 
-        {/* Quarterly Frosted Folders */}
+        {/* Month-Span Frosted Folders (max 4 essays each — zero hidden cards) */}
         <section
-          aria-label="Essays grouped by quarter"
+          aria-label="Essays grouped into folders of up to four"
           className="pt-20 pb-16 sm:pt-24 sm:pb-24"
         >
-          <div
-            className={`grid grid-cols-1 gap-y-28 sm:gap-x-6 sm:gap-y-20 items-start ${
-              QUARTERS.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"
-            }`}
-          >
-            {QUARTERS.map((q) => (
-              <QuarterFolder
-                key={q}
-                quarter={q}
-                entries={byQuarter[q] || []}
-                isOpen={openQuarter === q}
-                onToggle={() => setOpenQuarter(openQuarter === q ? null : q)}
-                base={base}
-              />
+          <div className="flex flex-wrap justify-center gap-x-10 gap-y-28 sm:gap-x-12 sm:gap-y-24 items-start">
+            {folders.map((folder) => (
+              <div key={folder.id} className="w-full max-w-[275px] flex justify-center">
+                <QuarterFolder
+                  quarter={folder.label}
+                  span={folder.span}
+                  entries={folder.entries}
+                  isOpen={openFolderId === folder.id}
+                  onToggle={() =>
+                    setOpenFolderId(openFolderId === folder.id ? null : folder.id)
+                  }
+                  base={base}
+                />
+              </div>
             ))}
           </div>
         </section>
