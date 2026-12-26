@@ -278,6 +278,21 @@ const LIVE_OVERRIDES: Record<string, LiveOverride> = {
     surface: "#F4F5F7",
     ink: "#111418",
   },
+  "when-the-system-learns-to-speak-human": {
+    index: "16",
+    shortTitle: "Systems Speak Human",
+    shortDetail: "Draggable scrapbook cuttings that gather from messy speech into a structured route.",
+    stackLabel: "Scrapbook · Drag & Drop",
+    category: "Experimental",
+    styleLabel: "Editorial Scrapbook Collage",
+    summary:
+      "Drag tactile cuttings onto the live route card — see messy human dialogue distill into structured views, trace phrases to their source cutting, and walk the M-dot era of chat.",
+    stack: ["Motion", "Drag & Drop", "MCP + GenUI"],
+    browserNote: "All modern browsers",
+    accent: "#3D35FF",
+    surface: "#F1F1EE",
+    ink: "#0F0F0F",
+  },
 };
 
 // Future standalone Lab originals (built here before/without a Substack essay)

@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import LabDock from "../components/LabDock.astro";
+import SpeakHumanExplainer from "../components/experiments/speakhuman/SpeakHumanExplainer";
+import { EXPERIMENTS } from "../data/experiments";
+
+const idx = EXPERIMENTS.findIndex((e) => e.slug === "when-the-system-learns-to-speak-human");
+const current = EXPERIMENTS[idx];
+const next = EXPERIMENTS[(idx + 1) % EXPERIMENTS.length];
+---
+
+<BaseLayout
+  title={`${current.shortTitle} — Lab: Interactive essays`}
+  description={current.summary}
+  fontsHref="https://fonts.googleapis.com/css2?family=Host+Grotesk:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"
+  bg="#FAFAFA"
+  fg="#0F0F0F"
+  themeColor="#FAFAFA"
+  colorScheme="light"
+>
+  <SpeakHumanExplainer client:load />
+  <LabDock current={current} next={next} theme="light" />
+</BaseLayout>
